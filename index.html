@@ -3,290 +3,362 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EthosPlay — Jogos com Propósito &amp; Impacto Mensurável IRIS+</title>
-  <meta name="description" content="Experimente o jogo piloto Finanças Conscientes (ODS 4 e 10) e explore o Hub de Blended Finance e Métricas IRIS+ do EthosPlay." />
-  <meta name="theme-color" content="#0f172a" />
+  <title>EthosPlay — Jogos com Alma &amp; Estúdios Independentes</title>
+  <meta name="description" content="Experimente 'Dia 30', uma simulação interativa sobre escolhas reais, e descubra estúdios independentes brasileiros que fazem jogos com propósito." />
+  <meta name="theme-color" content="#FBF7F0" />
 
-  <!--
-    CHECKLIST PRÉ-COMPARTILHAMENTO (WHATSAPP / LINKEDIN):
-    Garanta que o arquivo og-ethosplay.png esteja publicado junto no repositório
-    ethosplay ANTES de enviar o link no WhatsApp (cache de pré-visualização).
-  -->
+  <!-- Open Graph (WhatsApp / LinkedIn) — Domínio oficial ethosplay.github.io -->
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="EthosPlay — Jogo Piloto Finanças Conscientes (ODS 4 &amp; 10)" />
-  <meta property="og:description" content="Topa um desafio de 3 minutos sobre escolhas financeiras reais? Sem cadastro chato — 100% anônimo (LGPD)." />
+  <meta property="og:title" content="EthosPlay — Jogue 'Dia 30' &amp; Descubra Estúdios com Alma" />
+  <meta property="og:description" content="Um mês inteiro em 3 minutos de decisões reais no seu celular — leve, divertido e 100% anônimo." />
   <meta property="og:url" content="https://ethosplay.github.io/" />
   <meta property="og:image" content="https://ethosplay.github.io/og-ethosplay.png" />
+
+  <!-- Tipografia Editorial Indie (Fraunces + Plus Jakarta Sans + JetBrains Mono) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
       theme: {
         extend: {
+          fontFamily: {
+            display: ["Fraunces", "Georgia", "serif"],
+            sans: ['"Plus Jakarta Sans"', "system-ui", "sans-serif"],
+            mono: ['"JetBrains Mono"', "monospace"]
+          },
           colors: {
-            ethos: {
-              dark: "#0f172a",
-              indigo: "#312e81",
-              emerald: "#10b981"
-            }
+            paper: "#FBF7F0",
+            sand: "#F3ECE0",
+            ink: "#1D1B18",
+            muted: "#5C574F",
+            terracotta: "#D95338",
+            forest: "#1E6B52",
+            ocre: "#C88A1E",
+            plum: "#4B3058"
+          },
+          boxShadow: {
+            tactile: "0 4px 0 0 rgba(29, 27, 24, 0.12)",
+            soft: "0 12px 32px -12px rgba(29, 27, 24, 0.10)"
           }
         }
       }
     };
   </script>
   <style>
-    /* Ajustes sutis para responsividade e transições sem dependências externas */
     html { scroll-behavior: smooth; }
-    .fade-in { animation: fadeIn 0.2s ease-out; }
+    body {
+      background-color: #FBF7F0;
+      color: #1D1B18;
+      background-image: radial-gradient(rgba(29, 27, 24, 0.04) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+    .fade-in { animation: fadeIn 0.22s ease-out; }
     @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(4px); }
+      from { opacity: 0; transform: translateY(5px); }
       to { opacity: 1; transform: translateY(0); }
+    }
+    .card-editorial {
+      background: #FFFFFF;
+      border: 1.5px solid rgba(29, 27, 24, 0.12);
+      box-shadow: 0 10px 28px -14px rgba(29, 27, 24, 0.12);
+    }
+    .btn-tactile {
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.15s ease;
+      box-shadow: 0 3px 0 0 rgba(29, 27, 24, 0.18);
+    }
+    .btn-tactile:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 0 rgba(29, 27, 24, 0.18);
     }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col antialiased">
+<body class="font-sans min-h-screen flex flex-col antialiased selection:bg-terracotta/20 selection:text-ink">
 
-  <!-- Barra Superior Fixa (apenas 2 abas públicas — Painel Admin fica isolado em #admin) -->
-  <header class="sticky top-0 z-40 bg-slate-900/95 backdrop-blur border-b border-slate-800 text-white shadow-sm">
-    <div class="max-w-5xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2 min-w-0">
-        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-400 to-indigo-500 flex items-center justify-center font-black text-slate-950 text-sm shrink-0">
-          EP
-        </div>
-        <span class="font-bold tracking-tight text-base sm:text-lg truncate">EthosPlay</span>
-        <span class="hidden xs:inline-block text-[10px] font-semibold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-2 py-0.5 rounded-full">
-          MVP v1.0
+  <!-- Barra Superior Editorial -->
+  <header class="sticky top-0 z-40 bg-paper/95 backdrop-blur border-b border-ink/10">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <button id="brand-home-btn" type="button" class="flex items-center gap-2.5 min-w-0 text-left cursor-pointer group">
+        <span class="w-9 h-9 rounded-xl bg-terracotta text-paper flex items-center justify-center shrink-0 shadow-xs group-hover:scale-105 transition-transform">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" />
+            <circle cx="12" cy="12" r="2.5" fill="currentColor" stroke="none" />
+          </svg>
         </span>
-      </div>
+        <span class="flex flex-col leading-none">
+          <span class="font-display font-bold text-lg sm:text-xl tracking-tight text-ink">EthosPlay</span>
+          <span class="text-[10px] font-medium text-muted hidden sm:block mt-0.5">Jogos independentes com alma</span>
+        </span>
+      </button>
 
-      <nav class="flex items-center gap-1 sm:gap-2" aria-label="Navegação principal">
+      <nav class="flex items-center gap-1.5 sm:gap-2 bg-sand/80 p-1 rounded-2xl border border-ink/10" aria-label="Navegação principal">
         <button id="nav-tab-jogo" type="button" data-tab="jogo"
-          class="px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer bg-emerald-500 text-slate-950">
-          🎮 Jogo Piloto (PoC)
+          class="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer bg-ink text-paper shadow-xs">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="6 3 20 12 6 21 6 3" />
+          </svg>
+          <span>Jogar "Dia 30"</span>
         </button>
         <button id="nav-tab-hub" type="button" data-tab="hub"
-          class="px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition cursor-pointer text-slate-300 hover:bg-slate-800 hover:text-white">
-          💼 Hub &amp; Matchmaking
+          class="inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer text-muted hover:text-ink">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 2L2 7l10 5 10-5-10-5z" />
+            <path d="M2 17l10 5 10-5" />
+            <path d="M2 12l10 5 10-5" />
+          </svg>
+          <span>Jogos &amp; Estúdios</span>
         </button>
       </nav>
     </div>
   </header>
 
-  <!-- Banner de Retomada Automática de Sessão (sessionStorage) -->
-  <div id="draft-banner" class="hidden bg-amber-50 border-b border-amber-200 text-amber-900 text-xs sm:text-sm">
+  <!-- Banner de Retomada Automática (sessionStorage) -->
+  <div id="draft-banner" class="hidden bg-ocre/15 border-b border-ocre/30 text-ink text-xs sm:text-sm">
     <div class="max-w-5xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2">
-      <span>🔄 <strong>Sessão retomada automaticamente</strong> do ponto onde você parou.</span>
-      <button id="btn-reset-draft" type="button" class="underline font-semibold hover:text-amber-700 cursor-pointer">
-        Recomeçar do zero
+      <span class="font-medium">Você voltou exatamente de onde parou no Dia 30.</span>
+      <button id="btn-reset-draft" type="button" class="underline font-semibold text-terracotta hover:text-ink cursor-pointer">
+        Recomeçar história
       </button>
     </div>
   </div>
 
-  <!-- Conteúdo Principal (SPA Views) -->
-  <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-8">
+  <!-- Conteúdo Principal SPA -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-9">
     <section id="view-jogo" class="fade-in"></section>
     <section id="view-hub" class="hidden fade-in"></section>
     <section id="view-admin" class="hidden fade-in"></section>
   </main>
 
-  <!-- Rodapé Discreto com Acesso Isolado ao Painel IRIS+ (#admin) -->
-  <footer class="border-t border-slate-200 bg-white text-slate-500 text-xs py-4">
-    <div class="max-w-5xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-      <p>
-        EthosPlay • Ecossistema de Jogos com Propósito (ODS 3, 4, 8 e 10) • Anonimização LGPD (Art. 12 &amp; 14)
+  <!-- Rodapé Editorial & Discreto -->
+  <footer class="border-t border-ink/10 bg-sand/50 text-muted text-xs py-5">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3">
+      <p class="text-center sm:text-left">
+        <strong class="text-ink font-semibold">EthosPlay</strong> • Casa de jogos com propósito feitos por estúdios independentes • Coleta anônima (LGPD).
       </p>
-      <div class="flex items-center gap-3">
-        <button id="btn-open-guide" type="button" class="hover:text-slate-800 underline cursor-pointer">
-          Guia de Teste
+      <div class="flex flex-wrap items-center justify-center gap-3">
+        <button id="btn-open-guide" type="button" class="hover:text-ink underline cursor-pointer">
+          Guia rápido
         </button>
-        <span>•</span>
-        <a id="link-admin-footer" href="#admin" class="hover:text-indigo-600 font-medium">
-          Acesso Equipe / IRIS+
+        <span aria-hidden="true">•</span>
+        <button id="btn-open-governanca" type="button" class="hover:text-ink underline cursor-pointer">
+          Transparência &amp; Governança
+        </button>
+        <span aria-hidden="true">•</span>
+        <a id="link-admin-footer" href="#admin" class="hover:text-terracotta font-medium">
+          Painel da Equipe
         </a>
       </div>
     </div>
   </footer>
 
-  <!-- Modal 1: Guia de Teste Bilateral -->
-  <div id="modal-bilateral" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-200 fade-in">
+  <!-- Modal 1: Guia Bilateral de Boas-Vindas -->
+  <div id="modal-bilateral" class="hidden fixed inset-0 z-50 bg-ink/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-paper rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-ink/15 fade-in">
       <div class="flex items-start justify-between gap-3 mb-3">
         <div>
-          <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-600">Guia de Teste Bilateral</span>
-          <h2 class="text-lg sm:text-xl font-bold text-slate-900">Como você deseja explorar o EthosPlay?</h2>
+          <span class="text-[11px] font-bold uppercase tracking-widest text-terracotta">Bem-vindo(a) ao EthosPlay</span>
+          <h2 class="font-display text-xl sm:text-2xl font-bold text-ink mt-1">Por onde você quer começar?</h2>
         </div>
         <button id="btn-close-bilateral" type="button" aria-label="Fechar guia"
-          class="text-slate-400 hover:text-slate-700 text-xl leading-none px-1 cursor-pointer">&times;</button>
+          class="text-muted hover:text-ink text-2xl leading-none px-1 cursor-pointer">&times;</button>
       </div>
-      <p class="text-sm text-slate-600 mb-4">
-        Escolha seu perfil para ir direto à experiência principal. Você pode alternar entre as abas a qualquer momento.
+      <p class="text-sm text-muted mb-5 leading-relaxed">
+        O EthosPlay aproxima quem cria jogos com propósito de quem joga, apoia e constrói impacto real.
       </p>
-      <div class="space-y-2.5">
+      <div class="space-y-3">
         <button type="button" data-bilateral="jogador"
-          class="w-full text-left p-3.5 rounded-xl border-2 border-emerald-500 bg-emerald-50/70 hover:bg-emerald-50 transition cursor-pointer">
-          <div class="font-bold text-slate-900 text-sm sm:text-base">🎮 Sou Estudante / Jogador</div>
-          <div class="text-xs text-slate-600 mt-0.5">Iniciar piloto "Finanças Conscientes" (~3–4 min, 100% anônimo).</div>
+          class="w-full text-left p-4 rounded-2xl border-2 border-terracotta bg-white hover:bg-terracotta/5 transition cursor-pointer btn-tactile">
+          <div class="font-bold text-ink text-sm sm:text-base">Quero jogar o piloto "Dia 30"</div>
+          <div class="text-xs text-muted mt-0.5">Uma história interativa rápida (~3 min) de escolhas no celular. Sem cadastro.</div>
         </button>
         <button type="button" data-bilateral="dev"
-          class="w-full text-left p-3.5 rounded-xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/50 transition cursor-pointer">
-          <div class="font-bold text-slate-900 text-sm sm:text-base">🛠️ Sou Desenvolvedor / Estúdio</div>
-          <div class="text-xs text-slate-600 mt-0.5">Ir para a Esteira de Curadoria (Selo EthosPlay Verified + Blended Finance).</div>
+          class="w-full text-left p-4 rounded-2xl border border-ink/15 bg-white hover:border-forest hover:bg-forest/5 transition cursor-pointer">
+          <div class="font-bold text-ink text-sm sm:text-base">Sou criador(a) ou estúdio independente</div>
+          <div class="text-xs text-muted mt-0.5">Compartilhar o conceito do meu jogo, valores e manifesto do estúdio.</div>
         </button>
         <button type="button" data-bilateral="investidor"
-          class="w-full text-left p-3.5 rounded-xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/50 transition cursor-pointer">
-          <div class="font-bold text-slate-900 text-sm sm:text-base">💼 Sou Investidor / Mentor / Empresa</div>
-          <div class="text-xs text-slate-600 mt-0.5">Ir para a Vitrine &amp; Dossiê IRIS+ Ao Vivo e Banco de Talentos.</div>
+          class="w-full text-left p-4 rounded-2xl border border-ink/15 bg-white hover:border-forest hover:bg-forest/5 transition cursor-pointer">
+          <div class="font-bold text-ink text-sm sm:text-base">Quero conhecer os jogos, estúdios e apoiar</div>
+          <div class="text-xs text-muted mt-0.5">Explorar a vitrine de histórias, valores e apoios comunitários.</div>
         </button>
       </div>
     </div>
   </div>
 
-  <!-- Modal 2: PIN de Acesso #admin -->
-  <div id="modal-pin" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 fade-in">
-      <h2 class="text-lg font-bold text-slate-900 mb-1">Acesso Painel IRIS+ (Equipe)</h2>
-      <p class="text-xs text-slate-500 mb-4">
-        Trava local anti-clique acidental em dispositivos compartilhados.
-      </p>
+  <!-- Modal 2: História do Jogo & Manifesto do Estúdio -->
+  <div id="modal-project-story" class="hidden fixed inset-0 z-50 bg-ink/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div id="project-story-body" class="bg-paper rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-ink/15 fade-in"></div>
+  </div>
+
+  <!-- Modal 3: Transparência & Governança (para avaliadores/parceiros que quiserem detalhe técnico) -->
+  <div id="modal-governanca" class="hidden fixed inset-0 z-50 bg-ink/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-paper rounded-3xl max-w-xl w-full max-h-[88vh] overflow-y-auto p-6 sm:p-7 shadow-2xl border border-ink/15 fade-in space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-widest text-forest">Bastidores &amp; Transparência</span>
+          <h2 class="font-display text-xl font-bold text-ink mt-0.5">Como o EthosPlay funciona na prática</h2>
+        </div>
+        <button id="btn-close-governanca" type="button" aria-label="Fechar" class="text-muted hover:text-ink text-2xl leading-none px-1 cursor-pointer">&times;</button>
+      </div>
+      <div class="space-y-3 text-xs sm:text-sm text-muted leading-relaxed">
+        <div class="p-4 rounded-2xl bg-white border border-ink/10">
+          <h3 class="font-bold text-ink mb-1">1. Curadoria com propósito, sem "apostila disfarçada"</h3>
+          <p>Selecionamos estúdios cuja própria mecânica de jogo provoca reflexão e mudança real — respeitando proteção de dados (LGPD), classificação indicativa e zero mecânicas predatórias.</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-white border border-ink/10">
+          <h3 class="font-bold text-ink mb-1">2. Apoio sustentável sem custódia financeira</h3>
+          <p>O EthosPlay atua como ponte de curadoria e aproximação entre estúdios, mentores e apoiadores. Os acordos bilaterais (como mútuo conversível e compartilhamento de receita entre 2% e 5%) seguem as diretrizes brasileiras para startups, jogos independentes e fomento cultural — sem custódia direta de valores pela plataforma.</p>
+        </div>
+        <div class="p-4 rounded-2xl bg-white border border-ink/10">
+          <h3 class="font-bold text-ink mb-1">3. Mensuração auditável nos bastidores</h3>
+          <p>Para parceiros institucionais, consolidamos indicadores de aprendizagem, engajamento, satisfação e conexões criadas no Painel da Equipe, preservando o anonimato de quem joga.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 4: PIN do Painel da Equipe (#admin) -->
+  <div id="modal-pin" class="hidden fixed inset-0 z-50 bg-ink/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-paper rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-ink/15 fade-in">
+      <h2 class="font-display text-lg font-bold text-ink mb-1">Painel da Equipe (Auditoria)</h2>
+      <p class="text-xs text-muted mb-4">Trava local para proteger a visualização de dados em dispositivos compartilhados.</p>
       <form id="form-pin" class="space-y-3">
         <input id="input-admin-pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Digite o PIN da equipe"
-          class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" required />
-        <p id="pin-error" class="hidden text-xs text-rose-600 font-medium">PIN incorreto. Tente novamente.</p>
+          class="w-full px-3.5 py-2.5 bg-white border border-ink/20 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-terracotta" required />
+        <p id="pin-error" class="hidden text-xs text-terracotta font-semibold">PIN incorreto. Tente novamente.</p>
         <div class="flex justify-end gap-2 pt-1">
-          <button id="btn-cancel-pin" type="button" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 cursor-pointer">
-            Cancelar
-          </button>
-          <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 cursor-pointer">
-            Entrar
-          </button>
+          <button id="btn-cancel-pin" type="button" class="px-4 py-2 rounded-xl text-sm font-medium text-muted hover:bg-sand cursor-pointer">Cancelar</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-ink text-paper hover:bg-ink/90 cursor-pointer">Entrar</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Modal 3: Simular Intenção de Aporte / Mentoria (FP1648) -->
-  <div id="modal-aporte" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-200 fade-in">
+  <!-- Modal 5: Manifestar Apoio / Mentoria a um Jogo -->
+  <div id="modal-aporte" class="hidden fixed inset-0 z-50 bg-ink/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-paper rounded-3xl max-w-md w-full p-6 shadow-2xl border border-ink/15 fade-in">
       <div class="flex items-start justify-between gap-2 mb-3">
         <div>
-          <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600">Smoke Test • FP1648</span>
-          <h2 class="text-lg font-bold text-slate-900">Simular Intenção de Aporte</h2>
+          <span class="text-[11px] font-bold uppercase tracking-widest text-forest">Ponte Direta com o Estúdio</span>
+          <h2 class="font-display text-xl font-bold text-ink">Apoiar ou Mentorar "Dia 30"</h2>
         </div>
-        <button id="btn-close-aporte" type="button" class="text-slate-400 hover:text-slate-700 text-xl leading-none px-1 cursor-pointer">&times;</button>
+        <button id="btn-close-aporte" type="button" class="text-muted hover:text-ink text-2xl leading-none px-1 cursor-pointer">&times;</button>
       </div>
       <form id="form-aporte" class="space-y-3.5">
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1" for="aporte-valor">Valor Simulado (R$ 2.500 a R$ 25.000)</label>
+          <label class="block text-xs font-semibold text-ink mb-1" for="aporte-valor">Valor de apoio simulado (R$ 2.500 a R$ 25.000)</label>
           <input id="aporte-valor" type="number" min="2500" max="25000" step="500" value="5000" required
-            class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
-          <p id="aporte-fee-preview" class="text-[11px] text-emerald-700 font-medium mt-1">
-            Taxa de Originação EthosPlay (5% sobre o valor estruturado): R$ 250,00
+            class="w-full px-3.5 py-2.5 bg-white border border-ink/20 rounded-xl text-sm focus:ring-2 focus:ring-forest focus:outline-none" />
+          <p id="aporte-fee-preview" class="text-[11px] text-forest font-medium mt-1">
+            Ajuda a financiar novos episódios mantendo a equipe criativa dona do jogo.
           </p>
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1" for="aporte-modalidade">Instrumento Jurídico</label>
-          <select id="aporte-modalidade" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white">
-            <option value="Mútuo Conversível (LC 182/2021)">Mútuo Conversível (LC nº 182/2021)</option>
-            <option value="Revenue Share (2% a 5%)">Revenue Share (2%–5% sobre receita)</option>
+          <label class="block text-xs font-semibold text-ink mb-1" for="aporte-modalidade">Formato de Parceria</label>
+          <select id="aporte-modalidade" class="w-full px-3.5 py-2.5 bg-white border border-ink/20 rounded-xl text-sm">
+            <option value="Mútuo Conversível (Parceria)">Apoio com conversão futura em participação</option>
+            <option value="Revenue Share (2% a 5%)">Participação leve na receita do jogo (2%–5%)</option>
           </select>
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1" for="aporte-nome">Apelido ou Organização (sem dados pessoais)</label>
-          <input id="aporte-nome" type="text" maxlength="60" placeholder="Ex.: Rede Anjos Sul / Mentor 01" required
-            class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+          <label class="block text-xs font-semibold text-ink mb-1" for="aporte-nome">Seu apelido, coletivo ou organização</label>
+          <input id="aporte-nome" type="text" maxlength="60" placeholder="Ex.: Coletivo Horizonte / Mentor 01" required
+            class="w-full px-3.5 py-2.5 bg-white border border-ink/20 rounded-xl text-sm focus:ring-2 focus:ring-forest focus:outline-none" />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1" for="aporte-perfil">Perfil</label>
-          <select id="aporte-perfil" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white">
-            <option value="Investidor-Anjo">Investidor-Anjo</option>
-            <option value="Fundo ASG / Family Office">Fundo ASG / Family Office</option>
-            <option value="Mentor / Avaliador">Mentor / Avaliador</option>
+          <label class="block text-xs font-semibold text-ink mb-1" for="aporte-perfil">Como você atua</label>
+          <select id="aporte-perfil" class="w-full px-3.5 py-2.5 bg-white border border-ink/20 rounded-xl text-sm">
+            <option value="Apoiador / Investidor-Anjo">Apoiador / Investidor-Anjo</option>
+            <option value="Mentor Criativo ou de Negócios">Mentor Criativo ou de Negócios</option>
+            <option value="Organização / Fundo de Impacto">Organização / Fundo de Impacto</option>
             <option value="Empresa Parceira">Empresa Parceira</option>
           </select>
         </div>
-        <p class="text-[11px] text-slate-500 bg-slate-50 p-2.5 rounded-lg border border-slate-200">
-          Simulação não vinculante para validação de demanda (Smoke Test). Sem custódia de valores (CVM 88).
+        <p class="text-[11px] text-muted bg-sand/70 p-3 rounded-xl border border-ink/10">
+          Registro de interesse para validar demanda pelo projeto. Nenhuma cobrança é feita aqui.
         </p>
         <div class="flex justify-end gap-2 pt-1">
-          <button id="btn-cancel-aporte" type="button" class="px-4 py-2 rounded-xl text-sm text-slate-600 hover:bg-slate-100 cursor-pointer">Cancelar</button>
-          <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 cursor-pointer">
-            Registrar Intenção
+          <button id="btn-cancel-aporte" type="button" class="px-4 py-2 rounded-xl text-sm text-muted hover:bg-sand cursor-pointer">Cancelar</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-forest text-paper hover:bg-forest/90 btn-tactile cursor-pointer">
+            Registrar Apoio
           </button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Modal 4: Solicitar Contratação B2B (PI1985) -->
-  <div id="modal-talento" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-200 fade-in">
+  <!-- Modal 6: Convidar Pessoa Criadora da Comunidade -->
+  <div id="modal-talento" class="hidden fixed inset-0 z-50 bg-ink/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-paper rounded-3xl max-w-md w-full p-6 shadow-2xl border border-ink/15 fade-in">
       <div class="flex items-start justify-between gap-2 mb-3">
         <div>
-          <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600">Banco de Talentos • PI1985</span>
-          <h2 class="text-lg font-bold text-slate-900">Solicitar Contratação B2B</h2>
+          <span class="text-[11px] font-bold uppercase tracking-widest text-terracotta">Comunidade Criadora</span>
+          <h2 class="font-display text-xl font-bold text-ink">Convidar para Projeto ou Estúdio</h2>
         </div>
-        <button id="btn-close-talento" type="button" class="text-slate-400 hover:text-slate-700 text-xl leading-none px-1 cursor-pointer">&times;</button>
+        <button id="btn-close-talento" type="button" class="text-muted hover:text-ink text-2xl leading-none px-1 cursor-pointer">&times;</button>
       </div>
       <form id="form-talento" class="space-y-3.5">
         <input id="talento-id" type="hidden" />
-        <div id="talento-resumo" class="p-3 rounded-xl bg-indigo-50 border border-indigo-100 text-xs text-indigo-950"></div>
+        <div id="talento-resumo" class="p-3.5 rounded-2xl bg-sand/80 border border-ink/10 text-xs text-ink"></div>
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1" for="talento-empresa">Nome Fantasia da Empresa / Estúdio (sem PII)</label>
-          <input id="talento-empresa" type="text" maxlength="60" placeholder="Ex.: Empresa Educação S.A." required
-            class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+          <label class="block text-xs font-semibold text-ink mb-1" for="talento-empresa">Nome do seu projeto, estúdio ou organização</label>
+          <input id="talento-empresa" type="text" maxlength="60" placeholder="Ex.: Estúdio Semente / Empresa Parceira" required
+            class="w-full px-3.5 py-2.5 bg-white border border-ink/20 rounded-xl text-sm focus:ring-2 focus:ring-terracotta focus:outline-none" />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-700 mb-1" for="talento-escopo">Escopo Resumido da Demanda</label>
-          <input id="talento-escopo" type="text" maxlength="120" placeholder="Ex.: Módulo de gamificação corporativa ESG" required
-            class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none" />
+          <label class="block text-xs font-semibold text-ink mb-1" for="talento-escopo">O que vocês construiriam juntos?</label>
+          <input id="talento-escopo" type="text" maxlength="120" placeholder="Ex.: Protótipo narrativo sobre economia solidária" required
+            class="w-full px-3.5 py-2.5 bg-white border border-ink/20 rounded-xl text-sm focus:ring-2 focus:ring-terracotta focus:outline-none" />
         </div>
         <div class="flex justify-end gap-2 pt-1">
-          <button id="btn-cancel-talento" type="button" class="px-4 py-2 rounded-xl text-sm text-slate-600 hover:bg-slate-100 cursor-pointer">Cancelar</button>
-          <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 cursor-pointer">
-            Confirmar Solicitação
+          <button id="btn-cancel-talento" type="button" class="px-4 py-2 rounded-xl text-sm text-muted hover:bg-sand cursor-pointer">Cancelar</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-terracotta text-paper hover:bg-terracotta/90 btn-tactile cursor-pointer">
+            Enviar Convite
           </button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Modal 5: Importar Recibos (WhatsApp Fallback) -->
-  <div id="modal-import-recibo" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-slate-200 fade-in">
+  <!-- Modal 7: Importar Recibos (Fallback Offline) -->
+  <div id="modal-import-recibo" class="hidden fixed inset-0 z-50 bg-ink/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-paper rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-ink/15 fade-in">
       <div class="flex items-start justify-between gap-2 mb-3">
         <div>
-          <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-600">Recuperação Offline</span>
-          <h2 class="text-lg font-bold text-slate-900">Importar Recibos do Teste</h2>
+          <span class="text-[11px] font-bold uppercase tracking-widest text-forest">Recuperação Offline</span>
+          <h2 class="font-display text-lg font-bold text-ink">Importar Recibos de Jogadores</h2>
         </div>
-        <button id="btn-close-import" type="button" class="text-slate-400 hover:text-slate-700 text-xl leading-none px-1 cursor-pointer">&times;</button>
+        <button id="btn-close-import" type="button" class="text-muted hover:text-ink text-2xl leading-none px-1 cursor-pointer">&times;</button>
       </div>
-      <p class="text-xs text-slate-600 mb-3">
-        Cole abaixo um ou mais textos/tokens <code>&lt;&lt;&lt;ETHOS-RECIBO:...&gt;&gt;&gt;</code> recebidos via WhatsApp. Tokens duplicados (mesmo <code>sessionId</code>) são ignorados automaticamente.
+      <p class="text-xs text-muted mb-3">
+        Cole abaixo um ou mais tokens <code>&lt;&lt;&lt;ETHOS-RECIBO:...&gt;&gt;&gt;</code> recebidos por mensagem. Sessões repetidas são ignoradas.
       </p>
       <textarea id="textarea-import-recibo" rows="6" placeholder="Cole aqui os recibos..."
-        class="w-full p-3 border border-slate-300 rounded-xl text-xs font-mono focus:ring-2 focus:ring-emerald-500 focus:outline-none"></textarea>
+        class="w-full p-3 bg-white border border-ink/20 rounded-xl text-xs font-mono focus:ring-2 focus:ring-forest focus:outline-none"></textarea>
       <div class="flex justify-end gap-2 pt-3">
-        <button id="btn-cancel-import" type="button" class="px-4 py-2 rounded-xl text-sm text-slate-600 hover:bg-slate-100 cursor-pointer">Cancelar</button>
-        <button id="btn-run-import" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 cursor-pointer">
+        <button id="btn-cancel-import" type="button" class="px-4 py-2 rounded-xl text-sm text-muted hover:bg-sand cursor-pointer">Cancelar</button>
+        <button id="btn-run-import" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-forest text-paper hover:bg-forest/90 cursor-pointer">
           Importar Recibos
         </button>
       </div>
     </div>
   </div>
 
-  <!-- Modal 6: Confirmação ao sair de partida ativa -->
-  <div id="modal-confirm-leave" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl border border-slate-200 fade-in">
-      <h2 class="text-base font-bold text-slate-900 mb-1.5">Partida em andamento</h2>
-      <p class="text-xs text-slate-600 mb-4">
-        Você está no meio das rodadas decisórias. Seu progresso fica salvo neste navegador e o cronômetro da rodada atual será pausado se sair agora.
+  <!-- Modal 8: Confirmação ao sair do Dia 30 em andamento -->
+  <div id="modal-confirm-leave" class="hidden fixed inset-0 z-50 bg-ink/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-paper rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-ink/15 fade-in">
+      <h2 class="font-display text-lg font-bold text-ink mb-1.5">Pausar o Dia 30?</h2>
+      <p class="text-xs text-muted mb-4 leading-relaxed">
+        Seu mês ainda está rolando. Tudo o que você já escolheu fica guardado aqui no navegador para continuar quando voltar.
       </p>
       <div class="flex justify-end gap-2">
-        <button id="btn-stay-game" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 cursor-pointer">
-          Continuar Jogando
+        <button id="btn-stay-game" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-terracotta text-paper hover:bg-terracotta/90 cursor-pointer">
+          Continuar jogando
         </button>
-        <button id="btn-confirm-leave-tab" type="button" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">
-          Ir para outra aba
+        <button id="btn-confirm-leave-tab" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-sand text-ink hover:bg-sand/80 cursor-pointer">
+          Ver os estúdios
         </button>
       </div>
     </div>
@@ -295,7 +367,6 @@
   <!-- Notificações Toast -->
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2 max-w-xs w-full pointer-events-none"></div>
 
-  <!-- Scripts estáticos clássicos (compatível com GitHub Pages e file:// local) -->
   <script src="./data.js"></script>
   <script src="./app.js"></script>
 </body>
