@@ -1,7 +1,5 @@
 // ============================================================================
-// EthosPlay v3.0 ("Editorial Indie Quente") — Base de Dados & Histórias (data.js)
-// Textos humanos, histórias envolventes e estúdios com alma, valores e postura
-// ambiental. Compatível 100% com o backend já implantado em Code.gs.
+// EthosPlay v3.1 — Base de Dados ("Bairro Vivo" + Vitrine + Manifestos)
 // ============================================================================
 
 window.ETHOS_DATA = {
@@ -11,302 +9,149 @@ window.ETHOS_DATA = {
   SNAPSHOT_CAMPO_VERIFICADO: null,
 
   // --------------------------------------------------------------------------
-  // 2. PRÉ-JOGO LEVE (Expectativa em 1 toque, sem cara de prova escolar)
+  // 2. PRÉ-JOGO LEVE (Expectativa em 1 clique, sem prova escolar)
   // --------------------------------------------------------------------------
   PRE_EXPECTATION_TAGS: [
-    "História envolvente",
-    "Decisões reais sem chatice",
-    "Aprender jogando sem perceber",
-    "Curiosidade pelo projeto"
+    "Construir um bairro vivo e bonito",
+    "Ver como escolhas mudam a cidade",
+    "Conhecer o estilo do EthosPlay",
+    "Testar estratégia rápida no celular"
   ],
 
   // --------------------------------------------------------------------------
-  // 3. PARÂMETROS DO JOGO PILOTO "DIA 30"
+  // 3. CONFIGURAÇÃO DO JOGO PILOTO VISUAL "BAIRRO VIVO" (Tabuleiro 4x4, 8 Turnos)
   // --------------------------------------------------------------------------
-  DIA30_CONFIG: {
-    saldoInicial: 500,
-    cofrinhoInicial: 0,
-    dividaInicial: 0,
-    pazInicial: 72,
-    conexoesInicial: 70,
-    futuroInicial: 40,
-    parcelaValor: 200,
-    sobraDia25: 150,
-    jurosRotativo: 0.15,
-    rendimentoCofrinho: 0.015,
-    betApostaAlta: 200,
-    betOdd: 3.2,
-    betWinProb: 0.25
+  BAIRRO_CONFIG: {
+    totalTurnos: 8,
+    caixaInicial: 550,
+    rendaBaseTurno: 90,
+    bemEstarInicial: 60,
+    arInicial: 65,
+    comunidadeInicial: 50
+  },
+
+  // Grade inicial 4x4 (16 lotes: 1 Rio natural, 2 Casas iniciais, 13 terrenos vazios)
+  BAIRRO_INITIAL_GRID: [
+    "vazio", "vazio", "vazio", "rio",
+    "vazio", "casa",  "vazio", "vazio",
+    "vazio", "vazio", "casa",  "vazio",
+    "vazio", "vazio", "vazio", "vazio"
+  ],
+
+  // 6 Peças Construíveis com sinergias espaciais reais e arte SVG dedicada
+  BAIRRO_TILES: {
+    horta: {
+      id: "horta",
+      nome: "Horta & Parque",
+      custo: 150,
+      rendaTurno: 0,
+      base: { ar: 12, bemEstar: 10, comunidade: 4 },
+      dicaCurta: "+Bem-Estar perto de Casas • +Ar perto do Rio",
+      corCard: "bg-forest/10 border-forest/30",
+      corTile: "bg-[#E2F0E6] border-[#1E6B52]/40",
+      svg: `<svg class="w-8 h-8 sm:w-9 sm:h-9 text-forest" viewBox="0 0 36 36" fill="none"><circle cx="13" cy="14" r="7" fill="#1E6B52" opacity="0.88"/><circle cx="23" cy="16" r="6" fill="#3B8C6E" opacity="0.9"/><rect x="11" y="20" width="3" height="8" rx="1" fill="#6D4C3D"/><rect x="21" y="21" width="2.5" height="7" rx="1" fill="#6D4C3D"/><rect x="6" y="27" width="24" height="4" rx="2" fill="#8AB87A"/></svg>`
+    },
+    casa: {
+      id: "casa",
+      nome: "Casas de Bairro",
+      custo: 200,
+      rendaTurno: 60,
+      base: { ar: -2, bemEstar: 4, comunidade: 12 },
+      dicaCurta: "Gera +R$ 60/turno • Ama Horta, Padaria e Ciclovia",
+      corCard: "bg-terracotta/10 border-terracotta/30",
+      corTile: "bg-[#FCECE7] border-[#D95338]/40",
+      svg: `<svg class="w-8 h-8 sm:w-9 sm:h-9" viewBox="0 0 36 36" fill="none"><path d="M5 17L18 7L31 17" stroke="#D95338" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 16V29H27V16" fill="#FFF7F2" stroke="#1D1B18" stroke-width="1.8"/><rect x="15" y="21" width="6" height="8" rx="1" fill="#C88A1E"/><rect x="11" y="18" width="3.5" height="3.5" rx="0.5" fill="#4B3058" opacity="0.7"/></svg>`
+    },
+    padaria: {
+      id: "padaria",
+      nome: "Padaria & Feira",
+      custo: 250,
+      rendaTurno: 110,
+      base: { ar: 0, bemEstar: 4, comunidade: 8 },
+      dicaCurta: "+R$ 110/turno • Bônus extra ao lado de Casas",
+      corCard: "bg-ocre/15 border-ocre/40",
+      corTile: "bg-[#FDF4DF] border-[#C88A1E]/45",
+      svg: `<svg class="w-8 h-8 sm:w-9 sm:h-9" viewBox="0 0 36 36" fill="none"><rect x="7" y="15" width="22" height="14" rx="2" fill="#FFFDF8" stroke="#1D1B18" stroke-width="1.8"/><path d="M5 15L8 9H28L31 15H5Z" fill="#D95338"/><path d="M11 9V15M18 9V15M25 9V15" stroke="#FBF7F0" stroke-width="1.6"/><rect x="14" y="20" width="8" height="9" rx="1" fill="#C88A1E"/></svg>`
+    },
+    solar: {
+      id: "solar",
+      nome: "Energia Solar",
+      custo: 300,
+      rendaTurno: 90,
+      base: { ar: 15, bemEstar: 4, comunidade: 2 },
+      dicaCurta: "+Ar limpo e +R$ 30/turno por vizinho construído",
+      corCard: "bg-plum/10 border-plum/30",
+      corTile: "bg-[#EFEBF5] border-[#4B3058]/35",
+      svg: `<svg class="w-8 h-8 sm:w-9 sm:h-9" viewBox="0 0 36 36" fill="none"><circle cx="27" cy="9" r="4" fill="#C88A1E"/><path d="M6 25L12 14H28L22 25H6Z" fill="#4B3058" stroke="#1D1B18" stroke-width="1.6"/><path d="M12 19.5H25M17 14L14 25M22 14L19 25" stroke="#FBF7F0" stroke-width="1.3"/><rect x="14" y="25" width="3" height="5" fill="#1D1B18"/></svg>`
+    },
+    ciclovia: {
+      id: "ciclovia",
+      nome: "Ciclovia Viva",
+      custo: 180,
+      rendaTurno: 25,
+      base: { ar: 8, bemEstar: 8, comunidade: 6 },
+      dicaCurta: "Conecta Casas à Padaria/Horta (+Comunidade)",
+      corCard: "bg-forest/10 border-forest/25",
+      corTile: "bg-[#E9F2EE] border-[#1E6B52]/35",
+      svg: `<svg class="w-8 h-8 sm:w-9 sm:h-9" viewBox="0 0 36 36" fill="none"><path d="M4 26C10 26 12 14 18 14C24 14 26 26 32 26" stroke="#1E6B52" stroke-width="4" stroke-linecap="round"/><circle cx="12" cy="22" r="3.5" stroke="#1D1B18" stroke-width="1.8"/><circle cx="24" cy="22" r="3.5" stroke="#1D1B18" stroke-width="1.8"/><path d="M12 22L17 16H22L24 22" stroke="#D95338" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`
+    },
+    galpao: {
+      id: "galpao",
+      nome: "Galpão Rápido",
+      custo: -280, // Negativo = dá +R$ 280 na hora!
+      rendaTurno: 90,
+      base: { ar: -18, bemEstar: -6, comunidade: -2 },
+      dicaCurta: "Gera +R$ 280 na hora! Solta fumaça e irrita vizinhos",
+      corCard: "bg-sand border-ink/25",
+      corTile: "bg-[#E5E0D8] border-[#5C574F]/50",
+      svg: `<svg class="w-8 h-8 sm:w-9 sm:h-9" viewBox="0 0 36 36" fill="none"><rect x="6" y="16" width="24" height="13" rx="1.5" fill="#5C574F" stroke="#1D1B18" stroke-width="1.6"/><path d="M6 16L12 11V16L18 11V16L24 11V16H30" fill="#8C857B" stroke="#1D1B18" stroke-width="1.4"/><rect x="24" y="6" width="3.5" height="6" fill="#1D1B18"/><circle class="smoke-drift" cx="26" cy="4.5" r="2.2" fill="#9E978E"/></svg>`
+    }
+  },
+
+  // Eventos visuais no meio da construção (Turno 4 e Turno 7)
+  BAIRRO_EVENTS: {
+    4: {
+      titulo: "Chuva Forte de Verão!",
+      descricaoComVerde: "As hortas e parques absorveram a água! O bairro resistiu bem e ganhou +8 Bem-Estar.",
+      descricaoSemVerde: "Pouca área verde para drenar a chuva! O alagamento custou -8 Bem-Estar e -R$ 60."
+    },
+    7: {
+      titulo: "Domingo de Feira na Rua!",
+      descricaoBoa: "Vizinhos ocuparam as ruas com padarias, bikes e praças: +R$ 100 no caixa e +8 Comunidade!",
+      descricaoMista: "O bairro teve pouco movimento de rua. Pequeno ganho de +R$ 30 no comércio local."
+    }
   },
 
   // --------------------------------------------------------------------------
-  // 4. ROTEIRO DO "DIA 30" — 7 Cenas estilo Celular Interativo / Reigns
-  // --------------------------------------------------------------------------
-  DIA30_SCENES: [
-    {
-      dia: 1,
-      hora: "09h14",
-      remetente: "Banco Sol",
-      avatarIniciais: "BS",
-      avatarCor: "bg-forest text-paper",
-      contextoDia: "Início do mês",
-      mensagem: "Caiu seu 1º salário! Depois de pagar aluguel, luz e mercado, sobraram R$ 500 livres na conta. Qual é a primeira jogada?",
-      opcoes: [
-        {
-          letra: "A",
-          texto: "Guardar R$ 350 no cofrinho de emergência logo cedo",
-          tom: "Pé no chão",
-          deltas: { saldo: -350, cofrinho: 350, paz: -2, conexoes: 0, futuro: 16 },
-          reacao: "Dinheiro separado antes de virar poeira. Dá um mini aperto ver o saldo cair, mas a cabeça já respira melhor."
-        },
-        {
-          letra: "B",
-          texto: "Parcelar o fone/gadget dos sonhos em 4x de R$ 200 'sem juros'",
-          tom: "Emocionado",
-          ativaParcela: true,
-          deltas: { saldo: -200, cofrinho: 0, paz: 10, conexoes: 4, futuro: -10 },
-          reacao: "Unboxing feito! Só lembra que R$ 200 já estão comprometidos lá na frente quando o mês apertar."
-        },
-        {
-          letra: "C",
-          texto: "Guardar R$ 180 no cofrinho e deixar o resto livre pro mês",
-          tom: "Meio-termo",
-          deltas: { saldo: -180, cofrinho: 180, paz: 4, conexoes: 2, futuro: 8 },
-          reacao: "Você construiu um começo de colchão sem se privar de viver a primeira semana."
-        }
-      ]
-    },
-    {
-      dia: 7,
-      hora: "21h03",
-      remetente: "Gabi (Grupo da Facul)",
-      avatarIniciais: "GA",
-      avatarCor: "bg-terracotta text-paper",
-      contextoDia: "Pressão social no WhatsApp",
-      mensagem: "Gente!! Fechamos casa em Ubatuba pro feriado, ficou R$ 450 cada! Manda o Pix até meia-noite pra gente garantir 👀",
-      opcoes: [
-        {
-          letra: "A",
-          texto: "Topar no cartão de crédito pra não ficar de fora",
-          tom: "No impulso",
-          deltas: { divida: 450, paz: 6, conexoes: 14, futuro: -14 },
-          reacao: "Gabi: 'AEEE fechou!!' — A galera vibrou, mas a fatura de R$ 450 ficou dormindo no cartão."
-        },
-        {
-          letra: "B",
-          texto: "Mandar a real sobre a grana e puxar pizza em casa na sexta",
-          tom: "Sincero",
-          usaSaldoSeTiver: 65,
-          deltas: { paz: 6, conexoes: 10, futuro: 14 },
-          reacao: "Gabi: 'Super entendo, amigo! Sexta a gente cola aí e divide a pizza então.' — Ninguém julgou e seu caixa agradeceu."
-        },
-        {
-          letra: "C",
-          texto: "Visualizar, inventar uma desculpa e sumir do grupo no feriado",
-          tom: "Fechado",
-          deltas: { paz: -12, conexoes: -14, futuro: 4 },
-          reacao: "Seu dinheiro ficou intacto, mas ver os stories da viagem sozinho no sofá bateu pesado."
-        }
-      ]
-    },
-    {
-      dia: 12,
-      hora: "14h28",
-      remetente: "Tico (Assistência Técnica)",
-      avatarIniciais: "TC",
-      avatarCor: "bg-ocre text-paper",
-      contextoDia: "Imprevisto no meio da semana",
-      mensagem: "Fala! A placa do teu notebook deu curto. Pra salvar teus arquivos e entregar até amanhã cedo fica R$ 400. Como fazemos?",
-      opcoes: [
-        {
-          letra: "A",
-          texto: "Usar o cofrinho de emergência pra pagar à vista",
-          tom: "Alívio imediato",
-          requerCofrinho: 350,
-          deltas: { paz: 8, conexoes: 0, futuro: 12 },
-          reacao: "Tico: 'Fechado, amanhã 9h tá na mão!' — Zero juros, zero desespero. Era exatamente pra isso que você guardou."
-        },
-        {
-          letra: "B",
-          texto: "Jogar os R$ 400 no rotativo do cartão e resolver depois",
-          tom: "Bola de neve",
-          deltas: { divida: 400, paz: -14, conexoes: 0, futuro: -14 },
-          reacao: "Tico: 'Beleza, passei aqui.' — O notebook voltou, mas o rotativo de 15% ao mês já começou a contar."
-        },
-        {
-          letra: "C",
-          texto: "Pagar R$ 200 do bolso + virar o fim de semana num bico pesado",
-          tom: "Na raça",
-          usaSaldoExato: 200,
-          deltas: { paz: -14, conexoes: -6, futuro: 8 },
-          reacao: "Você escapou dos juros, mas entregou o domingo inteiro e chegou segunda esgotado(a)."
-        }
-      ]
-    },
-    {
-      dia: 17,
-      hora: "19h45",
-      remetente: "Bruno (DM)",
-      avatarIniciais: "BR",
-      avatarCor: "bg-plum text-paper",
-      contextoDia: "Tentação de dinheiro rápido",
-      mensagem: "Mano, achei uma combinada de 4 jogos pagando 3.2x hoje! Joga R$ 200 aí que é green garantido, confia 🔥",
-      opcoes: [
-        {
-          letra: "A",
-          texto: "Arriscar R$ 200 na combinada vai que bate",
-          tom: "Tudo ou nada",
-          apostaValor: 200,
-          deltas: { paz: -6, conexoes: 2, futuro: -10 }
-          // reação dinâmica no app.js conforme resultado
-        },
-        {
-          letra: "B",
-          texto: "Recusar na boa: 'Tô fora de bet, prefiro não depender de sorte'",
-          tom: "Firme",
-          betRecusou: true,
-          deltas: { paz: 6, conexoes: 0, futuro: 14 },
-          reacao: "Bruno: 'Ah, tranquilo!' — À noite dois times da combinada empataram no final. Você dormiu com seus R$ 200 intactos."
-        },
-        {
-          letra: "C",
-          texto: "Colocar só R$ 50 simbólico pela resenha do jogo",
-          tom: "Pequena aposta",
-          apostaValor: 50,
-          deltas: { paz: -2, conexoes: 4, futuro: -4 }
-        }
-      ]
-    },
-    {
-      dia: 21,
-      hora: "16h10",
-      remetente: "Carol (Líder do Estágio)",
-      avatarIniciais: "CR",
-      avatarCor: "bg-forest text-paper",
-      contextoDia: "Respiro inesperado",
-      mensagem: "Amei a forma como você segurou a entrega da semana! Consegui aprovar um bônus extra de R$ 350 que já caiu na tua conta.",
-      opcoes: [
-        {
-          letra: "A",
-          texto: "Abater ou zerar minha dívida do cartão agora",
-          tom: "Virada de jogo",
-          requerDivida: true,
-          deltas: { paz: 14, conexoes: 0, futuro: 16 },
-          reacao: "Você atacou direto o que estava comendo seu mês com juros. O alívio na fatura é imediato."
-        },
-        {
-          letra: "B",
-          texto: "Aplicar os R$ 350 num fundo verde de impacto com resgate diário",
-          tom: "Construção",
-          deltas: { cofrinho: 350, paz: 10, conexoes: 0, futuro: 16 },
-          reacao: "Carol: 'Boa!' — Além de render de verdade, seu dinheiro tá financiando energia limpa e projetos reais."
-        },
-        {
-          letra: "C",
-          texto: "Usar os R$ 350 pra comemorar com jantar especial e um mimo",
-          tom: "Merecido?",
-          deltas: { paz: 10, conexoes: 8, futuro: -2 },
-          reacao: "Noite incrível e você merece celebrar! Só cuidado se ainda tiver parcela ou fatura esperando lá no Dia 25."
-        }
-      ]
-    },
-    {
-      dia: 25,
-      hora: "08h02",
-      remetente: "Banco Sol • Fechamento",
-      avatarIniciais: "BS",
-      avatarCor: "bg-ink text-paper",
-      contextoDia: "Hora da verdade da fatura",
-      mensagem: "Fatura fechada e entrou um freela de R$ 150! Antes de virar o mês, como você fecha essa conta?",
-      opcoes: [
-        {
-          letra: "A",
-          texto: "Revisar assinaturas esquecidas e organizar o mês que vem",
-          tom: "Clareza",
-          deltas: { paz: 8, conexoes: 0, futuro: 10 },
-          reacao: "Você cancelou dois streamings que nem abria e já sabe exatamente onde pisa no próximo mês."
-        },
-        {
-          letra: "B",
-          texto: "Deixar rolar e empurrar qualquer pendência pro mês seguinte",
-          tom: "No escuro",
-          deltas: { paz: -8, conexoes: 0, futuro: -10 },
-          reacao: "Fingir que a fatura não existe alivia por 5 minutos, mas volta maior no mês que vem."
-        },
-        {
-          letra: "C",
-          texto: "Reforçar o cofrinho com mais R$ 120 que sobraram",
-          tom: "Reserva extra",
-          requerSemDividaESaldo: 120,
-          deltas: { saldo: -120, cofrinho: 120, paz: 6, conexoes: 0, futuro: 14 },
-          reacao: "Com dívida zero e caixa livre, cada real a mais no cofrinho vira liberdade no mês seguinte."
-        }
-      ]
-    },
-    {
-      dia: 30,
-      hora: "22h30",
-      remetente: "Você do Futuro",
-      avatarIniciais: "EU",
-      avatarCor: "bg-terracotta text-paper",
-      contextoDia: "Última escolha do ciclo",
-      mensagem: "Fechamos os 30 dias. Olhando pra trás, qual combinado real você quer levar pro próximo mês?",
-      opcoes: [
-        {
-          letra: "A",
-          texto: "Separar um valor automático pro cofrinho assim que o salário cair",
-          tom: "Hábito leve",
-          deltas: { paz: 8, conexoes: 2, futuro: 12 },
-          reacao: "Combinado fechado! Quando o dinheiro vai pro cofrinho no Dia 01, você não precisa sofrer todo dia decidindo."
-        },
-        {
-          letra: "B",
-          texto: "Combinar um teto mensal de rolês sem culpa nem dívida",
-          tom: "Social saudável",
-          deltas: { paz: 8, conexoes: 8, futuro: 10 },
-          reacao: "Equilíbrio de gente grande: curtir com os amigos sabendo o limite protege a amizade e o sono."
-        },
-        {
-          letra: "C",
-          texto: "Continuar improvisando conforme as coisas aparecerem",
-          tom: "No improviso",
-          deltas: { paz: -4, conexoes: 2, futuro: -4 },
-          reacao: "Dá pra sobreviver assim, mas todo imprevisto pequeno continua virando sufoco."
-        }
-      ]
-    }
-  ],
-
-  // --------------------------------------------------------------------------
-  // 5. VITRINE DE JOGOS & MANIFESTOS DOS ESTÚDIOS (Conceito, Valores & Meio Ambiente)
+  // 4. VITRINE DE JOGOS & MANIFESTOS DOS ESTÚDIOS (Conceito, Valores & Meio Ambiente)
   // --------------------------------------------------------------------------
   SHOWCASE_PROJECTS: [
     {
-      id: "proj_dia30",
-      titulo: "Dia 30",
-      cover: "./cover-dia30.png",
-      vibe: "Cotidiano & Escolhas",
-      genero: "Narrativa Interativa • Celular",
+      id: "proj_bairro_vivo",
+      titulo: "Bairro Vivo",
+      cover: "./cover-bairro-vivo.png",
+      vibe: "Cidade & Clima",
+      genero: "Construtor Visual de Tabuleiro • 4x4",
       estagioHumano: "Jogável Agora (Piloto)",
       isLive: true,
       metaCaptacao: 50000,
       apoioBaseCultural: 20000,
-      gancho: "Um mês inteiro cabe em 3 minutos: mensagens reais de amigos, boletos, bicos e tentações no seu celular.",
-      historia: "Inspirado na tensão cotidiana de quem começa a ganhar o próprio dinheiro no Brasil, Dia 30 troca planilhas frias por conversas de WhatsApp, escolhas com peso afetivo e consequências que se acumulam sem pedir licença.",
-      oQueVoceFaz: "Você responde amigos, decide se parcela o desejo ou monta um cofrinho, encara imprevistos e equilibra bolso, cabeça e conexões até o dia 30.",
-      porqueImporta: "Ajuda jovens adultos a sentirem na pele, em ambiente seguro, como pequenas decisões sociais e financeiras moldam a tranquilidade do mês inteiro.",
+      gancho: "Um terreno vazio de 16 quadras na palma da mão: onde você coloca hortas, casas, energia limpa ou um galpão rápido que dá dinheiro na hora?",
+      historia: "Nascido da vontade de tirar discussões de cidade e economia do papel, Bairro Vivo transforma cada quarteirão em reação viva. Quem joga vê na hora como decisões apressadas de curto prazo sufocam a vizinhança — e como sinergias certas fazem tudo florescer.",
+      oQueVoceFaz: "Em 8 turnos, você escolhe peças ilustradas e clica direto no mapa 4x4 para construir um bairro equilibrado entre dinheiro em caixa, ar puro, bem-estar e vida comunitária.",
+      porqueImporta: "Mostra pelo prazer de montar um quebra-cabeça vivo que prosperidade econômica e cuidado ambiental não são inimigos — quando bem combinados, um alimenta o outro.",
       estudio: {
         nome: "Núcleo EthosPlay",
         cidade: "São Paulo / SP",
         fundadoEm: "2025",
-        manifesto: "Acreditamos que jogos com propósito nunca devem parecer uma tarefa de casa disfarçada. Se o jogador não sorri, não sente dúvida moral nem vontade de recomeçar com outras escolhas, o jogo falhou.",
+        manifesto: "Jogos com propósito precisam conquistar pelos olhos, pelas mãos e pela curiosidade. Se não der vontade de jogar mais uma partida pra testar outra combinação, ainda não está pronto.",
         valores: [
-          "Zero mecânicas predatórias (sem loot boxes ou gatilhos de vício)",
-          "Anonimato absoluto de quem joga",
-          "Humor e empatia antes de qualquer lição de moral"
+          "Diversão genuína antes de qualquer discurso didático",
+          "Anonimato real e respeito aos dados de quem joga",
+          "Transparência total com criadores e apoiadores"
         ],
-        meioAmbiente: "Arquitetura web ultraleve sem servidores pesados 24/7, reduzindo consumo energético e funcionando bem até em celulares antigos e 3G.",
-        culturaEquipe: "Coletivo universitário multidisciplinar com jornadas saudáveis, transparência aberta de código e testes presenciais em escolas e faculdades."
+        meioAmbiente: "Código 100% leve sem renderização pesada em nuvem, rodando em qualquer celular antigo e incentivando reflexão prática sobre ilhas de calor e energia limpa.",
+        culturaEquipe: "Coletivo universitário multidisciplinar com jornadas saudáveis, escuta aberta da comunidade e testes presenciais."
       }
     },
     {
@@ -322,18 +167,18 @@ window.ETHOS_DATA = {
       gancho: "Você capitaneia um pequeno barco numa vila pesqueira que precisa decidir entre lucro imediato ou deixar o recife respirar.",
       historia: "No litoral pernambucano fictício de Ponta Clara, as frotas industriais pressionam os pescadores artesanais. Cada saída ao mar é bela, tensa e cheia de histórias da comunidade do porto.",
       oQueVoceFaz: "Negocia rotas com outras famílias de pescadores, lê correntes e tempestades, equilibra a renda da semana e descobre como a cooperação salva o ecossistema comum.",
-      porqueImporta: "Transforma a dinâmica ecológica dos bens comuns (como em Fish Banks) em uma aventura tátil e poética sobre justiça climática e economia solidária.",
+      porqueImporta: "Transforma a dinâmica ecológica dos bens comuns em uma aventura tátil e poética sobre justiça climática e economia solidária.",
       estudio: {
         nome: "Estúdio Maré Viva",
         cidade: "Recife / PE",
         fundadoEm: "2023",
-        manifesto: "Fazemos jogos com cheiro de maresia, sotaque nordestino e respeito pela inteligência do jogador. A natureza nos nossos jogos não é cenário decorativo — ela responde como personagem viva.",
+        manifesto: "Fazemos jogos com cheiro de maresia, sotaque nordestino e respeito pela inteligência do jogador. A natureza nos nossos jogos responde como personagem viva.",
         valores: [
           "Pesquisa de campo remunerada com comunidades pesqueiras locais",
           "Protagonismo regional brasileiro longe de estereótipos",
-          "Código e trilha sonora originais licenciados de artistas locais"
+          "Código e trilha sonora originais de artistas locais"
         ],
-        meioAmbiente: "Estúdio 100% remoto sem deslocamento diário; 5% de toda receita futura destinada a projetos de restauração de manguezais no litoral de Pernambuco.",
+        meioAmbiente: "Estúdio 100% remoto sem deslocamento diário; 5% de toda receita futura destinada à restauração de manguezais no litoral de Pernambuco.",
         culturaEquipe: "Equipe de 4 pessoas em semana de 4 dias, sem crunch em nenhuma etapa de produção."
       }
     },
@@ -396,7 +241,7 @@ window.ETHOS_DATA = {
   ],
 
   // --------------------------------------------------------------------------
-  // 6. DESAFIOS NA SUBMISSÃO DE ESTÚDIOS (Compatível com curadoria no Code.gs)
+  // 5. DESAFIOS NA SUBMISSÃO DE ESTÚDIOS
   // --------------------------------------------------------------------------
   CURADORIA_DESAFIOS: [
     "Comprovar que o jogo transforma sem perder a diversão",
@@ -406,25 +251,25 @@ window.ETHOS_DATA = {
   ],
 
   // --------------------------------------------------------------------------
-  // 7. PESSOAS CRIADORAS DA COMUNIDADE (Perfis humanos — zero PII real)
+  // 6. PESSOAS CRIADORAS DA COMUNIDADE
   // --------------------------------------------------------------------------
   CREATORS_COMMUNITY: [
     {
       id: "tal_01",
       codigo: "CRI-01",
-      nomeFicticio: "Marina • Designer de Sistemas & Economia Lúdica",
+      nomeFicticio: "Marina • Designer de Sistemas & Jogos de Tabuleiro",
       cidade: "Belo Horizonte / MG",
-      historia: "Transforma dilemas reais do dia a dia em mecânicas que dão vontade de jogar de novo.",
+      historia: "Transforma dilemas reais do cotidiano em mecânicas visuais que dão vontade de testar de novo.",
       causaAmbientalSocial: "Defende jogos leves, sem consumo excessivo de bateria, e narrativas de economia solidária.",
-      tags: ["Game Design", "Mecânicas Vivas", "Anti-Dark-Patterns"],
+      tags: ["Game Design", "Sistemas Vivos", "Anti-Dark-Patterns"],
       salarioNominal: 6500
     },
     {
       id: "tal_02",
       codigo: "CRI-02",
-      nomeFicticio: "Lucas • Engenheiro WebGL & Experiências Leves",
+      nomeFicticio: "Lucas • Engenheiro Web & Experiências Leves",
       cidade: "Florianópolis / SC",
-      historia: "Especialista em fazer jogos rodarem lisos no navegador de qualquer celular, mesmo em internet simples.",
+      historia: "Especialista em fazer jogos rodarem lisos no navegador de qualquer celular, mesmo em conexão simples.",
       causaAmbientalSocial: "Trabalha com software livre, hardware recondicionado e zero rastreamento invasivo.",
       tags: ["Godot / Web", "Acessibilidade", "LGPD"],
       salarioNominal: 8200
@@ -434,7 +279,7 @@ window.ETHOS_DATA = {
       codigo: "CRI-03",
       nomeFicticio: "Camila • Diretora de Arte & UX Acolhedora",
       cidade: "Salvador / BA",
-      historia: "Cria visuais táteis com cara de livro ilustrado e interfaces que respeitam o tempo de quem joga.",
+      historia: "Cria visuais táteis com cara de livro ilustrado e interfaces que respeitam o ritmo de quem joga.",
       causaAmbientalSocial: "Ilustra histórias com diversidade brasileira e acessibilidade para daltonismo e baixa visão.",
       tags: ["Direção de Arte", "UX Ética", "Ilustração"],
       salarioNominal: 5800
@@ -442,7 +287,7 @@ window.ETHOS_DATA = {
     {
       id: "tal_04",
       codigo: "CRI-04",
-      nomeFicticio: "Rafael • Roteirista de Escolhas & Diálogos Reais",
+      nomeFicticio: "Rafael • Roteirista de Mundos & Escolhas",
       cidade: "São Paulo / SP",
       historia: "Escreve diálogos curtos, bem-humorados e humanos — alergia declarada a textos didáticos chatos.",
       causaAmbientalSocial: "Mentora jovens roteiristas de escolas públicas em oficinas gratuitas de narrativa interativa.",
@@ -452,13 +297,13 @@ window.ETHOS_DATA = {
   ],
 
   // --------------------------------------------------------------------------
-  // 8. REGISTROS DEMO REALISTAS (Segregados com origem: "DEMO" no #admin)
+  // 7. REGISTROS DEMO REALISTAS (Segregados em origem: "DEMO" no #admin)
   // --------------------------------------------------------------------------
   DEMO_FIELD_RECORDS: [
     {
-      sessionId: "demo-v3-01",
-      timestamp: "2026-11-28T14:12:00.000Z",
-      codigo: "EP-2041",
+      sessionId: "demo-v31-01",
+      timestamp: "2026-12-01T14:12:00.000Z",
+      codigo: "EP-3041",
       apelido: "Turma Adm",
       perfil: "Estudante/Jogador",
       faixaEtaria: "18+",
@@ -470,83 +315,27 @@ window.ETHOS_DATA = {
       aePre: 3,
       aePos: 5,
       aeDelta: 2,
-      tempoMedioS: 14.2,
-      tempoTotalRodadas: 99.4,
-      rodadaMaisLenta: "D3 (22.1s)",
+      tempoMedioS: 11.4,
+      tempoTotalRodadas: 91.2,
+      rodadaMaisLenta: "T4 (18.2s)",
       houvePausa: false,
       amostraValida: true,
-      trilha: "D1-A, D2-B, D3-A, D4-B, D5-B, D6-C, D7-A",
-      betOutcome: "recusou",
-      perfilEconomico: "Guardião do Fim do Mês",
+      trilha: "T1:horta@0,2|T2:padaria@1,2|T3:solar@0,1|T4:ciclovia@2,1",
+      betOutcome: "sem_galpao",
+      perfilEconomico: "Bairro-Jardim Sustentável",
       nps: 10,
-      feedback: "[Exp: História envolvente] Parece conversa real no WhatsApp! Muito mais gostoso que questionário.",
+      feedback: "[Exp: Construir um bairro vivo e bonito] Muito divertido ver a horta melhorar as casas do lado!",
       origem: "DEMO",
       enviado: true
     },
     {
-      sessionId: "demo-v3-02",
-      timestamp: "2026-11-28T16:05:00.000Z",
-      codigo: "EP-2088",
-      apelido: "",
-      perfil: "Estudante/Jogador",
-      faixaEtaria: "<18",
-      ref: "demo-escola",
-      prePct: 40,
-      posPct: 80,
-      deltaPP: 40,
-      normChangePct: 66.7,
-      aePre: 2,
-      aePos: 4,
-      aeDelta: 2,
-      tempoMedioS: 16.5,
-      tempoTotalRodadas: 115.5,
-      rodadaMaisLenta: "D2 (26.0s)",
-      houvePausa: false,
-      amostraValida: true,
-      trilha: "D1-C, D2-B, D3-C, D4-B, D5-B, D6-A, D7-B",
-      betOutcome: "recusou",
-      perfilEconomico: "Equilibrista de Rolês",
-      nps: 9,
-      feedback: "[Exp: Decisões reais sem chatice] A mensagem da Gabi pedindo Pix pra Ubatuba me pegou muito haha.",
-      origem: "DEMO",
-      enviado: true
-    },
-    {
-      sessionId: "demo-v3-03",
-      timestamp: "2026-11-29T10:30:00.000Z",
-      codigo: "EP-2150",
-      apelido: "Dev SP",
-      perfil: "Desenvolvedor/Estúdio",
+      sessionId: "demo-v31-02",
+      timestamp: "2026-12-02T10:30:00.000Z",
+      codigo: "EP-3112",
+      apelido: "Investidor",
+      perfil: "Investidor/Mentor",
       faixaEtaria: "18+",
-      ref: "demo-dev",
-      prePct: 60,
-      posPct: 100,
-      deltaPP: 40,
-      normChangePct: 100,
-      aePre: 3,
-      aePos: 5,
-      aeDelta: 2,
-      tempoMedioS: 11.8,
-      tempoTotalRodadas: 82.6,
-      rodadaMaisLenta: "D4 (17.5s)",
-      houvePausa: false,
-      amostraValida: true,
-      trilha: "D1-A, D2-B, D3-A, D4-B, D5-B, D6-C, D7-B",
-      betOutcome: "recusou",
-      perfilEconomico: "Guardião do Fim do Mês",
-      nps: 10,
-      feedback: "[Exp: Aprender jogando sem perceber] Visual quente e ritmo super fluido. Me deu vontade de inscrever meu estúdio.",
-      origem: "DEMO",
-      enviado: true
-    },
-    {
-      sessionId: "demo-v3-04",
-      timestamp: "2026-11-29T14:20:00.000Z",
-      codigo: "EP-2193",
-      apelido: "Lucas R",
-      perfil: "Estudante/Jogador",
-      faixaEtaria: "18+",
-      ref: "demo-whatsapp",
+      ref: "demo-mentor",
       prePct: 60,
       posPct: 80,
       deltaPP: 20,
@@ -554,44 +343,16 @@ window.ETHOS_DATA = {
       aePre: 3,
       aePos: 4,
       aeDelta: 1,
-      tempoMedioS: 18.0,
-      tempoTotalRodadas: 126.0,
-      rodadaMaisLenta: "D3 (24.4s)",
+      tempoMedioS: 13.8,
+      tempoTotalRodadas: 110.4,
+      rodadaMaisLenta: "T5 (20.1s)",
       houvePausa: false,
       amostraValida: true,
-      trilha: "D1-B, D2-A, D3-B, D4-A, D5-A, D6-A, D7-B",
-      betOutcome: "perdeu",
-      perfilEconomico: "Sobrevivente do Pix",
+      trilha: "T1:galpao@3,0|T2:solar@2,0|T3:horta@1,1|T4:padaria@1,2",
+      betOutcome: "com_galpao",
+      perfilEconomico: "Polo em Transição",
       nps: 9,
-      feedback: "[Exp: Curiosidade pelo projeto] Tomei o susto da parcela + bet perdida e ainda fechei com humor.",
-      origem: "DEMO",
-      enviado: true
-    },
-    {
-      sessionId: "demo-v3-05",
-      timestamp: "2026-11-30T09:15:00.000Z",
-      codigo: "EP-2240",
-      apelido: "Apoiadora",
-      perfil: "Investidor/Mentor",
-      faixaEtaria: "18+",
-      ref: "demo-mentor",
-      prePct: 80,
-      posPct: 100,
-      deltaPP: 20,
-      normChangePct: 100,
-      aePre: 4,
-      aePos: 5,
-      aeDelta: 1,
-      tempoMedioS: 12.9,
-      tempoTotalRodadas: 90.3,
-      rodadaMaisLenta: "D5 (18.2s)",
-      houvePausa: false,
-      amostraValida: true,
-      trilha: "D1-A, D2-B, D3-A, D4-B, D5-B, D6-C, D7-A",
-      betOutcome: "recusou",
-      perfilEconomico: "Guardião do Fim do Mês",
-      nps: 10,
-      feedback: "[Exp: História envolvente] Finalmente dá pra entender a alma dos estúdios e não só números frios.",
+      feedback: "[Exp: Ver como escolhas mudam a cidade] Peguei o galpão pelo dinheiro rápido e senti a fumaça derrubar o bem-estar.",
       origem: "DEMO",
       enviado: true
     }
@@ -599,23 +360,13 @@ window.ETHOS_DATA = {
 
   DEMO_HUB_EVENTS: [
     {
-      eventId: "demo-hub-v3-01",
-      timestamp: "2026-11-29T15:00:00.000Z",
+      eventId: "demo-hub-v31-01",
+      timestamp: "2026-12-02T15:00:00.000Z",
       subtipo: "aporte",
       valor: 10000,
-      modalidade: "Mútuo Conversível (Parceria)",
+      modalidade: "Apoio / Mútuo Conversível",
       perfil: "Apoiador / Investidor-Anjo (DEMO)",
-      detalhe: "Dia 30 — Coletivo Semente (DEMO)",
-      origem: "DEMO"
-    },
-    {
-      eventId: "demo-hub-v3-02",
-      timestamp: "2026-11-30T11:20:00.000Z",
-      subtipo: "curadoria",
-      valor: 0,
-      modalidade: "Natureza & Clima",
-      perfil: "Estúdio Vento Sul (DEMO)",
-      detalhe: "Jogo: Semente Urbana | Desafio: Comprovar que o jogo transforma sem perder a diversão",
+      detalhe: "Bairro Vivo — Coletivo Semente (DEMO)",
       origem: "DEMO"
     }
   ]

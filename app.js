@@ -1,35 +1,40 @@
 // ============================================================================
-// EthosPlay v3.0 ("Editorial Indie Quente") — Engine SPA
-// Jogo Piloto "Dia 30", Vitrine Humana de Jogos & Manifestos, e Painel #admin
-// Compatível 100% com o Google Apps Script (Code.gs) já implantado.
+// EthosPlay v3.1 ("Editorial Indie Quente") — Engine SPA
+// 1. Vitrine Humana de Jogos & Manifestos (Tela Inicial)
+// 2. Jogo Piloto Visual 4x4 "Bairro Vivo"
+// 3. Feedback Geral (Botão no topo) & Ponte Mediada Investidor <-> Estúdio
+// 4. Painel da Equipe (#admin) compatível com Code.gs v3.1
 // ============================================================================
 
 (function () {
   "use strict";
 
   // --------------------------------------------------------------------------
-  // 1. CONSTANTES CONFIGURÁVEIS (Preservam integração ativa com Google Sheets)
+  // 1. CONSTANTES CONFIGURÁVEIS (Edite manualmente se necessário)
   // --------------------------------------------------------------------------
   const WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbxdiu6YFXkxwARAV6n9iBGe-X3KzsK5Ps-w1P004ZHEl7Xl58rl8fNmG8iGqMKnJ29Xzg/exec";
   const APP_TOKEN = "ethosplay-v21"; // Deve bater exatamente com APP_TOKEN em Code.gs
-  const SHEETS_VIEW_URL = ""; // Link opcional da planilha exibido no #admin
+  const ETHOSPLAY_WHATSAPP = "5511974619361"; // WhatsApp da curadoria EthosPlay para o botão pós-envio da Ponte
+  const SHEETS_VIEW_URL = ""; // Link opcional da planilha Google Sheets exibido no #admin
   const ADMIN_PIN = "2026"; // Trava local anti-clique acidental em dispositivos compartilhados
-  const MAX_HESITATION_SECONDS = 120; // Teto de winsorização por cena (segundos)
+  const MAX_HESITATION_SECONDS = 120; // Teto de winsorização por turno (segundos)
   const MIN_VALID_GAME_SECONDS = 10; // Abaixo disso marca amostraValida: false
-  const SCHEMA_VERSION = "3.0";
+  const SCHEMA_VERSION = "3.1";
 
   const STORAGE_KEYS = {
-    field: "ethosplay_field_records_v30",
-    hub: "ethosplay_hub_events_v30",
-    starts: "ethosplay_session_starts_v30",
+    field: "ethosplay_field_records_v31",
+    hub: "ethosplay_hub_events_v31",
+    starts: "ethosplay_session_starts_v31",
+    generalFeedbacks: "ethosplay_general_feedbacks_v31",
+    bridgeLocalCount: "ethosplay_bridge_count_v31",
     draft: "ethosplay_draft",
-    summaryCache: "ethosplay_summary_cache_v30",
-    adminUnlocked: "ethosplay_admin_unlocked_v30",
-    guideSeen: "ethosplay_guide_seen_v30"
+    summaryCache: "ethosplay_summary_cache_v31",
+    adminUnlocked: "ethosplay_admin_unlocked_v31",
+    guideSeen: "ethosplay_guide_seen_v31"
   };
 
   const DATA = window.ETHOS_DATA;
-  const CFG = DATA.DIA30_CONFIG;
+  const CFG = DATA.BAIRRO_CONFIG;
 
   // --------------------------------------------------------------------------
   // 2. ÍCONES SVG LIMPOS (Zero emojis como ícones de UI)
@@ -38,17 +43,18 @@
     wallet: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>`,
     heart: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>`,
     users: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`,
-    compass: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>`,
     leaf: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>`,
     spark: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>`,
     clock: `<svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`,
     shield: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`,
     copy: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>`,
-    share: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></svg>`
+    share: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></svg>`,
+    bridge: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 18V8a8 8 0 0 1 16 0v10"/><path d="M2 14h20"/><path d="M8 14v4"/><path d="M16 14v4"/></svg>`,
+    rioSvg: `<svg class="w-8 h-8 sm:w-9 sm:h-9" viewBox="0 0 36 36" fill="none"><rect x="3" y="3" width="30" height="30" rx="6" fill="#D4EAEF"/><path class="water-wave" d="M5 13C9 10 13 16 18 13C23 10 27 16 31 13" stroke="#2D7D90" stroke-width="2.4" stroke-linecap="round"/><path class="water-wave" d="M5 22C9 19 13 25 18 22C23 19 27 25 31 22" stroke="#2D7D90" stroke-width="2.4" stroke-linecap="round"/></svg>`
   };
 
   // --------------------------------------------------------------------------
-  // 3. HELPERS DE SEGURANÇA, MOEDA, UTF-8 BASE64 E CÁLCULOS
+  // 3. HELPERS DE SEGURANÇA, MOEDA, BASE64 UTF-8 E CÁLCULOS
   // --------------------------------------------------------------------------
   const roundBRL = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 
@@ -94,22 +100,17 @@
   function encodeBase64Utf8(str) {
     const bytes = new TextEncoder().encode(str);
     let bin = "";
-    for (let i = 0; i < bytes.length; i++) {
-      bin += String.fromCharCode(bytes[i]);
-    }
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
     return btoa(bin);
   }
 
   function decodeBase64Utf8(b64) {
     const bin = atob(b64);
     const bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) {
-      bytes[i] = bin.charCodeAt(i);
-    }
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     return new TextDecoder().decode(bytes);
   }
 
-  // Fórmula simétrica de Marx & Cummings (idêntica ao Code.gs para #admin)
   function calcNormalizedChange(prePct, posPct) {
     if (posPct >= prePct) {
       return prePct < 100 ? +(((posPct - prePct) / (100 - prePct)) * 100).toFixed(1) : null;
@@ -117,25 +118,25 @@
     return prePct > 0 ? +(((posPct - prePct) / prePct) * 100).toFixed(1) : 0;
   }
 
-  function classifyArchetype(divida, cofrinho, futuro, paz, conexoes) {
-    if (divida === 0 && cofrinho >= 350 && futuro >= 65) return "Guardião do Fim do Mês";
-    if (divida === 0 && conexoes >= 70 && paz >= 65) return "Equilibrista de Rolês";
-    if (divida > 0 && divida <= 450) return "Sobrevivente do Pix";
-    if (divida > 450) return "Refém da Fatura";
-    return "Equilibrista de Rolês";
+  function classifyBairroArchetype(ar, bemEstar, comunidade, caixa) {
+    if (ar >= 72 && bemEstar >= 72 && comunidade >= 60) return "Bairro-Jardim Sustentável";
+    if (comunidade >= 72 && bemEstar >= 62) return "Vila Criativa & Acolhedora";
+    if (ar < 45 || bemEstar < 45) return "Metrópole Cinza";
+    if (caixa >= 500 || ar >= 50) return "Polo em Transição";
+    return "Polo em Transição";
   }
 
-  function describeArchetype(archetype, sess) {
-    if (archetype === "Guardião do Fim do Mês") {
-      return `Você fechou os 30 dias sem dívidas e com ${formatBRL(sess.cofrinho)} guardados no cofrinho. Soube dizer "não" no momento certo sem perder sua paz.`;
+  function describeBairroArchetype(archetype, sess) {
+    if (archetype === "Bairro-Jardim Sustentável") {
+      return `Seu bairro respira! Você combinou área verde, energia limpa e vida de rua fechando com Ar ${sess.ar}%, Bem-Estar ${sess.bemEstar}% e ${formatBRL(sess.caixa)} em caixa.`;
     }
-    if (archetype === "Equilibrista de Rolês") {
-      return `Você atravessou o mês mantendo vínculos fortes com quem importa e zero dívidas no cartão. Um passinho a mais na reserva deixa seu próximo mês ainda mais leve.`;
+    if (archetype === "Vila Criativa & Acolhedora") {
+      return `As pessoas são o coração do seu mapa: padarias, casas e ciclovias criaram comunidade forte (${sess.comunidade}%) com ótimo convívio.`;
     }
-    if (archetype === "Sobrevivente do Pix") {
-      return `O mês trouxe apertos e você terminou com ${formatBRL(sess.divida)} pendentes na fatura, mas segurou as pontas como deu. Pequenos ajustes no Dia 01 já mudam esse jogo.`;
+    if (archetype === "Metrópole Cinza") {
+      return `O dinheiro rápido dos galpões pesou no ar (${sess.ar}%) e no humor dos moradores (${sess.bemEstar}%). Que tal tentar outra combinação de vizinhança?`;
     }
-    return `As parcelas e imprevistos se somaram e a fatura chegou a ${formatBRL(sess.divida)}. A boa notícia é que sentir essa bola de neve aqui dentro não custa nada no mundo real!`;
+    return `Você equilibrou caixa (${formatBRL(sess.caixa)}) e crescimento urbano, deixando o bairro pronto para dar o próximo salto sustentável.`;
   }
 
   function showToast(msg, tone) {
@@ -151,7 +152,7 @@
     el.className = "pointer-events-auto px-4 py-2.5 rounded-2xl shadow-lg border text-xs font-semibold fade-in " + (colors[tone || "info"] || colors.info);
     el.textContent = msg;
     container.appendChild(el);
-    setTimeout(() => el.remove(), 3600);
+    setTimeout(() => el.remove(), 3800);
   }
 
   // --------------------------------------------------------------------------
@@ -162,7 +163,7 @@
   const deepRef = (urlParams.get("ref") || "direto").slice(0, 40);
 
   const state = {
-    activeTab: "jogo",
+    activeTab: "hub", // Vitrine primeiro (conforme decisão A4)
     pendingTab: null,
     adminUnlocked: sessionStorage.getItem(STORAGE_KEYS.adminUnlocked) === "1",
     adminIncludeDemo: false,
@@ -174,9 +175,11 @@
     fieldRecords: loadJsonArray(STORAGE_KEYS.field),
     hubEvents: loadJsonArray(STORAGE_KEYS.hub),
     sessionStarts: loadJsonArray(STORAGE_KEYS.starts),
+    generalFeedbacks: loadJsonArray(STORAGE_KEYS.generalFeedbacks),
+    bridgeLocalCount: Number(localStorage.getItem(STORAGE_KEYS.bridgeLocalCount) || 0),
     activeSession: null,
     timer: {
-      sceneIdx: null,
+      turnoIdx: null,
       accumulatedMs: 0,
       startedAtMs: null,
       paused: false
@@ -199,12 +202,14 @@
       localStorage.setItem(STORAGE_KEYS.field, JSON.stringify(state.fieldRecords));
       localStorage.setItem(STORAGE_KEYS.hub, JSON.stringify(state.hubEvents));
       localStorage.setItem(STORAGE_KEYS.starts, JSON.stringify(state.sessionStarts));
+      localStorage.setItem(STORAGE_KEYS.generalFeedbacks, JSON.stringify(state.generalFeedbacks));
+      localStorage.setItem(STORAGE_KEYS.bridgeLocalCount, String(state.bridgeLocalCount));
     } catch (_e) {
-      showToast("Armazenamento local do navegador está cheio.", "warning");
+      showToast("Armazenamento local cheio.", "warning");
     }
   }
 
-  function createEmptySession(prefillProfile) {
+  function createEmptyBairroSession(prefillProfile) {
     const profileMap = {
       jogador: "Estudante/Jogador",
       dev: "Desenvolvedor/Estúdio",
@@ -217,29 +222,30 @@
       perfil: profileMap[prefillProfile] || "Estudante/Jogador",
       faixaEtaria: "18+",
       expectation: DATA.PRE_EXPECTATION_TAGS[0],
-      aePre: 3, // Confiança prévia leve (1–5)
+      aePre: 3,
       lgpdConsent: false,
       ref: deepRef,
       step: "intro", // intro | play | feedback | wrapped
       startSent: false,
       enviado: false,
       syncStatus: "pending",
-      // Estado do Dia 30 (7 cenas: índice 0..6)
-      sceneIdx: 0,
-      awaitingNextDay: false,
-      lastReaction: null,
-      saldo: CFG.saldoInicial,
-      cofrinho: CFG.cofrinhoInicial,
-      divida: CFG.dividaInicial,
-      paz: CFG.pazInicial,
-      conexoes: CFG.conexoesInicial,
-      futuro: CFG.futuroInicial,
-      parcelaAtiva: false,
-      parcelaCount: 0,
+      // Estado do Tabuleiro 4x4 ("Bairro Vivo")
+      turno: 1,
+      caixa: CFG.caixaInicial,
+      rendaTurno: CFG.rendaBaseTurno + 120, // +2 casas iniciais (2 * 60)
+      bemEstar: CFG.bemEstarInicial,
+      ar: CFG.arInicial,
+      comunidade: CFG.comunidadeInicial,
+      grid: DATA.BAIRRO_INITIAL_GRID.slice(),
+      selectedTile: "horta",
+      hoveredCell: null,
+      lastPlacedIdx: null,
+      lastActionNote: "Escolha uma peça à direita e toque em qualquer terreno livre para começar!",
+      eventBanner: null,
       houvePausa: false,
-      betOutcome: "",
-      sceneLogs: [],
-      // Pós-jogo humano (feedback)
+      usedGalpao: false,
+      turnLogs: [],
+      // Pós-jogo humano
       aePos: 4,
       vontadeJogos: 4,
       nps: null,
@@ -250,19 +256,11 @@
 
   function saveDraft() {
     if (!state.activeSession || state.activeSession.step === "wrapped") return;
-    try {
-      sessionStorage.setItem(STORAGE_KEYS.draft, JSON.stringify(state.activeSession));
-    } catch (_e) {
-      // Ignora
-    }
+    try { sessionStorage.setItem(STORAGE_KEYS.draft, JSON.stringify(state.activeSession)); } catch (_e) {}
   }
 
   function clearDraft() {
-    try {
-      sessionStorage.removeItem(STORAGE_KEYS.draft);
-    } catch (_e) {
-      // Ignora
-    }
+    try { sessionStorage.removeItem(STORAGE_KEYS.draft); } catch (_e) {}
     const banner = document.getElementById("draft-banner");
     if (banner) banner.classList.add("hidden");
   }
@@ -272,7 +270,7 @@
       const raw = sessionStorage.getItem(STORAGE_KEYS.draft);
       if (!raw) return false;
       const parsed = JSON.parse(raw);
-      if (parsed && parsed.sessionId && parsed.step && parsed.step !== "wrapped") {
+      if (parsed && parsed.sessionId && Array.isArray(parsed.grid) && parsed.step && parsed.step !== "wrapped") {
         state.activeSession = parsed;
         const banner = document.getElementById("draft-banner");
         if (banner) banner.classList.remove("hidden");
@@ -285,41 +283,41 @@
   }
 
   // --------------------------------------------------------------------------
-  // 5. CRONÔMETRO FURTIVO POR CENA (COM PAUSA EM VISIBILITYCHANGE)
+  // 5. CRONÔMETRO FURTIVO POR TURNO (COM PAUSA EM VISIBILITYCHANGE)
   // --------------------------------------------------------------------------
-  function startSceneTimer(idx) {
-    state.timer.sceneIdx = idx;
+  function startTurnTimer(turno) {
+    state.timer.turnoIdx = turno;
     state.timer.accumulatedMs = 0;
     state.timer.startedAtMs = document.hidden ? null : performance.now();
     state.timer.paused = Boolean(document.hidden);
   }
 
-  function pauseSceneTimer() {
-    if (state.timer.sceneIdx === null || state.timer.paused) return;
+  function pauseTurnTimer() {
+    if (state.timer.turnoIdx === null || state.timer.paused) return;
     if (state.timer.startedAtMs !== null) {
       state.timer.accumulatedMs += performance.now() - state.timer.startedAtMs;
       state.timer.startedAtMs = null;
     }
     state.timer.paused = true;
-    if (state.activeSession && state.activeSession.step === "play" && !state.activeSession.awaitingNextDay) {
+    if (state.activeSession && state.activeSession.step === "play") {
       state.activeSession.houvePausa = true;
       saveDraft();
     }
   }
 
-  function resumeSceneTimer() {
-    if (state.timer.sceneIdx === null || !state.timer.paused) return;
+  function resumeTurnTimer() {
+    if (state.timer.turnoIdx === null || !state.timer.paused) return;
     state.timer.startedAtMs = performance.now();
     state.timer.paused = false;
   }
 
-  function stopSceneTimerSeconds() {
-    if (state.timer.sceneIdx === null) return 0;
+  function stopTurnTimerSeconds() {
+    if (state.timer.turnoIdx === null) return 0;
     if (!state.timer.paused && state.timer.startedAtMs !== null) {
       state.timer.accumulatedMs += performance.now() - state.timer.startedAtMs;
     }
     const sec = Math.min(MAX_HESITATION_SECONDS, Math.max(0.1, state.timer.accumulatedMs / 1000));
-    state.timer.sceneIdx = null;
+    state.timer.turnoIdx = null;
     state.timer.startedAtMs = null;
     state.timer.accumulatedMs = 0;
     state.timer.paused = false;
@@ -327,22 +325,15 @@
   }
 
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) {
-      pauseSceneTimer();
-    } else if (state.activeTab === "jogo" && state.activeSession && state.activeSession.step === "play" && !state.activeSession.awaitingNextDay) {
-      resumeSceneTimer();
-    }
+    if (document.hidden) pauseTurnTimer();
+    else if (state.activeTab === "jogo" && state.activeSession && state.activeSession.step === "play") resumeTurnTimer();
   });
 
   // --------------------------------------------------------------------------
   // 6. SINCRONIZAÇÃO WEBHOOK (POST COM RETRY + GET CACHE 60s)
   // --------------------------------------------------------------------------
   function invalidateSummaryCache() {
-    try {
-      sessionStorage.removeItem(STORAGE_KEYS.summaryCache);
-    } catch (_e) {
-      // Ignora
-    }
+    try { sessionStorage.removeItem(STORAGE_KEYS.summaryCache); } catch (_e) {}
   }
 
   async function postOnceWithTimeout(payload, timeoutMs) {
@@ -366,10 +357,7 @@
 
   async function postToWebhook(payload) {
     if (!WEBHOOK_URL || !WEBHOOK_URL.trim()) return { ok: false, reason: "no_webhook" };
-    const enriched = Object.assign({}, payload, {
-      appToken: APP_TOKEN,
-      schemaVersion: SCHEMA_VERSION
-    });
+    const enriched = Object.assign({}, payload, { appToken: APP_TOKEN, schemaVersion: SCHEMA_VERSION });
     try {
       const first = await postOnceWithTimeout(enriched, 12000);
       if (first.ok) return first;
@@ -385,10 +373,7 @@
   }
 
   async function fetchRemoteSummary(forceRefresh) {
-    if (!WEBHOOK_URL || !WEBHOOK_URL.trim()) {
-      state.remoteSourceStatus = "idle";
-      return null;
-    }
+    if (!WEBHOOK_URL || !WEBHOOK_URL.trim()) { state.remoteSourceStatus = "idle"; return null; }
     if (!forceRefresh) {
       try {
         const cachedRaw = sessionStorage.getItem(STORAGE_KEYS.summaryCache);
@@ -400,31 +385,20 @@
             return cached.data;
           }
         }
-      } catch (_e) {
-        // Ignora cache inválido
-      }
+      } catch (_e) {}
     }
-
     state.remoteSourceStatus = "loading";
     const sep = WEBHOOK_URL.includes("?") ? "&" : "?";
     const controller = new AbortController();
     const timerId = setTimeout(() => controller.abort(), 10000);
     try {
-      const res = await fetch(WEBHOOK_URL + sep + "action=summary", {
-        method: "GET",
-        redirect: "follow",
-        signal: controller.signal
-      });
+      const res = await fetch(WEBHOOK_URL + sep + "action=summary", { method: "GET", redirect: "follow", signal: controller.signal });
       if (!res.ok) throw new Error("http_" + res.status);
       const json = await res.json();
       if (!json || json.ok !== true) throw new Error("invalid_summary");
       state.remoteSummary = json;
       state.remoteSourceStatus = "ok";
-      try {
-        sessionStorage.setItem(STORAGE_KEYS.summaryCache, JSON.stringify({ savedAt: Date.now(), data: json }));
-      } catch (_e) {
-        // Ignora
-      }
+      try { sessionStorage.setItem(STORAGE_KEYS.summaryCache, JSON.stringify({ savedAt: Date.now(), data: json })); } catch (_e) {}
       return json;
     } catch (_err) {
       state.remoteSourceStatus = "error";
@@ -435,7 +409,7 @@
   }
 
   // --------------------------------------------------------------------------
-  // 7. MÉTRICAS CONSOLIDADAS (USADAS DE FORMA HUMANA NA VITRINE E TÉCNICA NO #ADMIN)
+  // 7. MÉTRICAS CONSOLIDADAS (PÚBLICO HUMANO + #ADMIN TÉCNICO)
   // --------------------------------------------------------------------------
   function computeLocalMetrics(includeDemo, onlyValid) {
     const originsAllowed = includeDemo ? ["REAL", "DEMO"] : ["REAL"];
@@ -447,7 +421,7 @@
     const nTotal = allCampo.length;
     const nValidos = campo.length;
     let sumPre = 0, sumPos = 0, sumAeDelta = 0, sumTempo = 0;
-    let prom = 0, neut = 0, detr = 0, nNps = 0, sumNps = 0, pauseCount = 0;
+    let prom = 0, neut = 0, detr = 0, nNps = 0, pauseCount = 0;
 
     campo.forEach((r) => {
       sumPre += Number(r.prePct || 0);
@@ -458,7 +432,6 @@
       const nps = Number(r.nps);
       if (Number.isFinite(nps) && nps >= 0 && nps <= 10) {
         nNps++;
-        sumNps += nps;
         if (nps >= 9) prom++;
         else if (nps >= 7) neut++;
         else detr++;
@@ -471,16 +444,12 @@
     const denom = Math.max(startsCount, nTotal);
     const completionPct = denom > 0 ? +Math.min(100, (nTotal / denom) * 100).toFixed(1) : 0;
     const npsScore = nNps ? Math.round(((prom - detr) / nNps) * 100) : null;
-    const avgScore10 = nNps ? +(sumNps / nNps).toFixed(1) : null;
 
     let capitalMobilizado = 0, talentosCount = 0, receitaB2B = 0, curadoriaCount = 0;
     const desafiosMap = {};
     hub.forEach((ev) => {
       if (ev.subtipo === "aporte") capitalMobilizado = roundBRL(capitalMobilizado + Number(ev.valor || 0));
-      if (ev.subtipo === "talento") {
-        talentosCount++;
-        receitaB2B = roundBRL(receitaB2B + Number(ev.valor || 0));
-      }
+      if (ev.subtipo === "talento") { talentosCount++; receitaB2B = roundBRL(receitaB2B + Number(ev.valor || 0)); }
       if (ev.subtipo === "curadoria") {
         curadoriaCount++;
         if (ev.gargalo) desafiosMap[ev.gargalo] = (desafiosMap[ev.gargalo] || 0) + 1;
@@ -488,32 +457,14 @@
     });
 
     return {
-      nTotal,
-      nValidos,
-      sessoesIniciadas: denom,
-      pauseCount,
-      avgScore10,
-      pi4060: {
-        meanPre,
-        meanPos,
-        deltaPP: +(meanPos - meanPre).toFixed(1),
-        normChangePct,
-        aeDeltaMedio: nValidos ? +(sumAeDelta / nValidos).toFixed(2) : 0
-      },
-      oi6213: {
-        taxaConclusaoPct: completionPct,
-        tempoMedioHesitacaoS: nValidos ? +(sumTempo / nValidos).toFixed(1) : 0
-      },
+      nTotal, nValidos, sessoesIniciadas: denom, pauseCount,
+      pi4060: { meanPre, meanPos, deltaPP: +(meanPos - meanPre).toFixed(1), normChangePct, aeDeltaMedio: nValidos ? +(sumAeDelta / nValidos).toFixed(2) : 0 },
+      oi6213: { taxaConclusaoPct: completionPct, tempoMedioHesitacaoS: nValidos ? +(sumTempo / nValidos).toFixed(1) : 0 },
       nps: { score: npsScore, validResponses: nNps, promotores: prom, neutros: neut, detratores: detr },
-      hub: {
-        fp1648Capital: capitalMobilizado,
-        originationFee5Pct: roundBRL(capitalMobilizado * 0.05),
-        pi1985Talentos: talentosCount,
-        receitaB2B,
-        curadoriaCount,
-        desafiosMap
-      },
-      rows: allCampo
+      hub: { fp1648Capital: capitalMobilizado, originationFee5Pct: roundBRL(capitalMobilizado * 0.05), pi1985Talentos: talentosCount, receitaB2B, curadoriaCount, desafiosMap },
+      rows: allCampo,
+      generalFeedbackCount: state.generalFeedbacks.length,
+      bridgeLocalCount: state.bridgeLocalCount
     };
   }
 
@@ -522,7 +473,6 @@
     if (state.remoteSummary && state.remoteSummary.ok) {
       const cap = Math.max(state.remoteSummary.hub.fp1648Capital || 0, localReal.hub.fp1648Capital);
       return {
-        fonte: "Atualizado com a comunidade",
         jogadores: state.remoteSummary.nValidosReal || 0,
         conclusaoPct: state.remoteSummary.oi6213.taxaConclusaoPct || 0,
         aprovacaoPositivaPct: state.remoteSummary.nps.validResponses > 0
@@ -531,18 +481,7 @@
         apoioComunitario: cap
       };
     }
-    if (DATA.SNAPSHOT_CAMPO_VERIFICADO) {
-      const snap = DATA.SNAPSHOT_CAMPO_VERIFICADO;
-      return {
-        fonte: "Base verificada",
-        jogadores: snap.nValidosReal || 0,
-        conclusaoPct: (snap.oi6213 && snap.oi6213.taxaConclusaoPct) || 0,
-        aprovacaoPositivaPct: null,
-        apoioComunitario: Math.max((snap.hub && snap.hub.fp1648Capital) || 0, localReal.hub.fp1648Capital)
-      };
-    }
     return {
-      fonte: localReal.nValidos > 0 ? "Seu navegador" : "Primeiros testes em andamento",
       jogadores: localReal.nValidos,
       conclusaoPct: localReal.oi6213.taxaConclusaoPct,
       aprovacaoPositivaPct: localReal.nps.validResponses > 0
@@ -553,14 +492,14 @@
   }
 
   // --------------------------------------------------------------------------
-  // 8. NAVEGAÇÃO & MODAIS
+  // 8. NAVEGAÇÃO & MODAIS GLOBAIS
   // --------------------------------------------------------------------------
   function updateNavHighlight() {
-    const btnJogo = document.getElementById("nav-tab-jogo");
     const btnHub = document.getElementById("nav-tab-hub");
-    const base = "inline-flex items-center gap-1.5 px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ";
-    btnJogo.className = base + (state.activeTab === "jogo" ? "bg-ink text-paper shadow-xs" : "text-muted hover:text-ink");
+    const btnJogo = document.getElementById("nav-tab-jogo");
+    const base = "inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer ";
     btnHub.className = base + (state.activeTab === "hub" ? "bg-ink text-paper shadow-xs" : "text-muted hover:text-ink");
+    btnJogo.className = base + (state.activeTab === "jogo" ? "bg-ink text-paper shadow-xs" : "text-muted hover:text-ink");
   }
 
   function isMidGameActive() {
@@ -574,9 +513,7 @@
       return;
     }
 
-    if (state.activeTab === "jogo" && targetTab !== "jogo") {
-      pauseSceneTimer();
-    }
+    if (state.activeTab === "jogo" && targetTab !== "jogo") pauseTurnTimer();
 
     if (targetTab === "admin" && !state.adminUnlocked) {
       document.getElementById("pin-error").classList.add("hidden");
@@ -591,8 +528,8 @@
       history.replaceState(null, "", window.location.pathname + window.location.search);
     }
 
-    document.getElementById("view-jogo").classList.toggle("hidden", targetTab !== "jogo");
     document.getElementById("view-hub").classList.toggle("hidden", targetTab !== "hub");
+    document.getElementById("view-jogo").classList.toggle("hidden", targetTab !== "jogo");
     document.getElementById("view-admin").classList.toggle("hidden", targetTab !== "admin");
 
     updateNavHighlight();
@@ -600,16 +537,14 @@
 
     if (targetTab === "hub" || targetTab === "admin") {
       fetchRemoteSummary(false).then((res) => {
-        if (res && (state.activeTab === "hub" || state.activeTab === "admin")) {
-          renderCurrentView();
-        }
+        if (res && (state.activeTab === "hub" || state.activeTab === "admin")) renderCurrentView();
       });
     }
   }
 
   function renderCurrentView() {
-    if (state.activeTab === "jogo") renderJogo();
-    else if (state.activeTab === "hub") renderHub();
+    if (state.activeTab === "hub") renderHub();
+    else if (state.activeTab === "jogo") renderJogo();
     else if (state.activeTab === "admin") renderAdmin();
   }
 
@@ -621,7 +556,7 @@
   function applyBilateralChoice(perfilKey) {
     closeBilateralModal();
     if (perfilKey === "jogador") {
-      if (!state.activeSession) state.activeSession = createEmptySession("jogador");
+      if (!state.activeSession) state.activeSession = createEmptyBairroSession("jogador");
       else state.activeSession.perfil = "Estudante/Jogador";
       state.hubFocusCuradoria = false;
       switchTab("jogo", true);
@@ -639,197 +574,169 @@
   }
 
   // --------------------------------------------------------------------------
-  // 9. CAMADA 1: ENGINE DO JOGO "DIA 30" (LEVE, VISUAL E INTERATIVO)
+  // 9. ENGINE DO JOGO VISUAL 4x4 "BAIRRO VIVO" (SIMULAÇÃO + SINERGIAS)
   // --------------------------------------------------------------------------
-  function deductSaldo(sess, amount) {
-    const novo = roundBRL(sess.saldo - amount);
-    if (novo < 0) {
-      const deficit = roundBRL(Math.abs(novo));
-      sess.saldo = 0;
-      sess.divida = roundBRL(sess.divida + deficit);
-      return deficit;
-    }
-    sess.saldo = novo;
-    return 0;
+  function getNeighbors(idx) {
+    const row = Math.floor(idx / 4);
+    const col = idx % 4;
+    const list = [];
+    if (row > 0) list.push((row - 1) * 4 + col);
+    if (row < 3) list.push((row + 1) * 4 + col);
+    if (col > 0) list.push(row * 4 + (col - 1));
+    if (col < 3) list.push(row * 4 + (col + 1));
+    return list;
   }
 
-  function handleSceneChoice(letter) {
-    const sess = state.activeSession;
-    if (!sess || sess.awaitingNextDay) return;
+  function calculatePlacementPreview(grid, cellIdx, tileId) {
+    const tile = DATA.BAIRRO_TILES[tileId];
+    if (!tile || grid[cellIdx] !== "vazio") return null;
 
-    const scene = DATA.DIA30_SCENES[sess.sceneIdx];
-    const opt = scene.opcoes.find((o) => o.letra === letter);
-    if (!opt) return;
+    const neighbors = getNeighbors(cellIdx).map((ni) => grid[ni]);
+    let ar = tile.base.ar;
+    let bemEstar = tile.base.bemEstar;
+    let comunidade = tile.base.comunidade;
+    let rendaExtra = 0;
+    const motivos = [];
 
-    const elapsedSec = stopSceneTimerSeconds();
-    const prev = {
-      saldo: sess.saldo,
-      cofrinho: sess.cofrinho,
-      divida: sess.divida,
-      paz: sess.paz,
-      conexoes: sess.conexoes,
-      futuro: sess.futuro
+    if (tileId === "horta") {
+      const casas = neighbors.filter((n) => n === "casa").length;
+      const temRio = neighbors.includes("rio");
+      const galpoes = neighbors.filter((n) => n === "galpao").length;
+      if (casas > 0) { bemEstar += casas * 8; motivos.push(`+${casas * 8} Bem-Estar perto de Casas`); }
+      if (temRio) { ar += 8; motivos.push("+8 Ar puro na margem do Rio"); }
+      if (galpoes > 0) { ar += galpoes * 6; motivos.push("Filtra parte da fumaça do Galpão"); }
+    } else if (tileId === "casa") {
+      const boas = neighbors.filter((n) => n === "horta" || n === "padaria" || n === "ciclovia").length;
+      const galpoes = neighbors.filter((n) => n === "galpao").length;
+      if (boas > 0) { bemEstar += boas * 8; motivos.push(`+${boas * 8} Bem-Estar com vizinhança boa`); }
+      if (galpoes > 0) { bemEstar -= galpoes * 10; motivos.push(`-${galpoes * 10} Bem-Estar perto de Galpão`); }
+    } else if (tileId === "padaria") {
+      const casas = neighbors.filter((n) => n === "casa").length;
+      if (casas > 0) {
+        rendaExtra += casas * 40;
+        comunidade += casas * 6;
+        motivos.push(`+R$ ${casas * 40}/turno com freguesia vizinha`);
+      }
+    } else if (tileId === "solar") {
+      const construidos = neighbors.filter((n) => n !== "vazio" && n !== "rio").length;
+      if (construidos > 0) {
+        ar += construidos * 5;
+        rendaExtra += construidos * 30;
+        motivos.push(`+R$ ${construidos * 30}/turno abastecendo vizinhos`);
+      }
+    } else if (tileId === "ciclovia") {
+      const temCasa = neighbors.includes("casa");
+      const temDestino = neighbors.includes("padaria") || neighbors.includes("horta");
+      if (temCasa && temDestino) {
+        comunidade += 10;
+        bemEstar += 6;
+        motivos.push("Ligou moradia ao comércio/parque!");
+      }
+    } else if (tileId === "galpao") {
+      const sensiveis = neighbors.filter((n) => n === "casa" || n === "horta").length;
+      if (sensiveis > 0) {
+        bemEstar -= sensiveis * 8;
+        motivos.push(`-${sensiveis * 8} Bem-Estar por barulho e fumaça`);
+      }
+    }
+
+    return {
+      custo: tile.custo,
+      rendaAdicional: tile.rendaTurno + rendaExtra,
+      ar,
+      bemEstar,
+      comunidade,
+      motivo: motivos.length ? motivos[0] : tile.dicaCurta
     };
-
-    let reacao = opt.reacao || "";
-    let alertaTexto = "";
-
-    // Validações condicionais
-    if (opt.requerCofrinho && sess.cofrinho < opt.requerCofrinho) return;
-    if (opt.requerDivida && sess.divida <= 0) return;
-    if (opt.requerSemDividaESaldo && (sess.divida > 0 || sess.saldo < opt.requerSemDividaESaldo)) return;
-
-    // Aplicação específica por cena
-    if (opt.ativaParcela) {
-      sess.parcelaAtiva = true;
-      sess.parcelaCount = 3;
-    }
-    if (opt.usaSaldoSeTiver) {
-      const custo = sess.saldo >= opt.usaSaldoSeTiver ? opt.usaSaldoSeTiver : 0;
-      if (custo > 0) deductSaldo(sess, custo);
-      else reacao = "Gabi: 'Sem estresse! A gente faz um rolê caseiro zero custo então.' — Conexão intacta sem estourar o bolso.";
-    }
-    if (opt.requerCofrinho) {
-      const gasto = Math.min(sess.cofrinho, 400);
-      sess.cofrinho = roundBRL(sess.cofrinho - gasto);
-      const falta = roundBRL(400 - gasto);
-      if (falta > 0) {
-        const overflow = deductSaldo(sess, falta);
-        if (overflow > 0) alertaTexto = `Faltou ${formatBRL(overflow)} no caixa e entrou na fatura.`;
-      }
-    }
-    if (opt.usaSaldoExato) {
-      const overflow = deductSaldo(sess, opt.usaSaldoExato);
-      if (overflow > 0) alertaTexto = `Seu saldo não cobriu tudo: ${formatBRL(overflow)} foi para a fatura.`;
-    }
-    if (opt.betRecusou) {
-      sess.betOutcome = "recusou";
-    }
-    if (opt.apostaValor) {
-      const v = opt.apostaValor;
-      const overflow = deductSaldo(sess, v);
-      const ganhou = Math.random() < CFG.betWinProb;
-      sess.betOutcome = ganhou ? "ganhou" : "perdeu";
-      if (ganhou) {
-        const premio = roundBRL(v * CFG.betOdd);
-        sess.saldo = roundBRL(sess.saldo + premio);
-        reacao = `Bruno: 'BATEU!! ${formatBRL(premio)} na conta!' — Deu bom hoje por pura sorte, mas cuidado com a armadilha de achar que isso se repete.`;
-      } else {
-        reacao = `Bruno: 'Putz, um gol aos 47 derrubou a combinada...' — ${formatBRL(v)} foram embora em segundos.`;
-        if (overflow > 0) alertaTexto = `A aposta ainda puxou ${formatBRL(overflow)} pro cartão!`;
-      }
-    }
-    if (opt.requerDivida) {
-      const abatido = roundBRL(Math.min(sess.divida, 350));
-      sess.divida = roundBRL(sess.divida - abatido);
-      const sobra = roundBRL(350 - abatido);
-      if (sobra > 0) sess.cofrinho = roundBRL(sess.cofrinho + sobra);
-    }
-
-    // Deltas padrão declarados na opção
-    const d = opt.deltas || {};
-    if (d.saldo) {
-      if (d.saldo < 0) {
-        const overflow = deductSaldo(sess, Math.abs(d.saldo));
-        if (overflow > 0) alertaTexto = `Saldo zerou e ${formatBRL(overflow)} entrou na fatura.`;
-      } else {
-        sess.saldo = roundBRL(sess.saldo + d.saldo);
-      }
-    }
-    if (d.cofrinho) sess.cofrinho = roundBRL(sess.cofrinho + d.cofrinho);
-    if (d.divida) sess.divida = roundBRL(sess.divida + d.divida);
-    if (d.paz) sess.paz = clamp(sess.paz + d.paz, 0, 100);
-    if (d.conexoes) sess.conexoes = clamp(sess.conexoes + d.conexoes, 0, 100);
-    if (d.futuro) sess.futuro = clamp(sess.futuro + d.futuro, 0, 100);
-
-    sess.sceneLogs.push({ dia: scene.dia, choice: letter, seconds: elapsedSec });
-    sess.lastReaction = {
-      remetente: scene.remetente,
-      reacao,
-      alertaTexto,
-      deltas: {
-        saldo: roundBRL(sess.saldo - prev.saldo),
-        cofrinho: roundBRL(sess.cofrinho - prev.cofrinho),
-        divida: roundBRL(sess.divida - prev.divida),
-        paz: sess.paz - prev.paz,
-        conexoes: sess.conexoes - prev.conexoes,
-        futuro: sess.futuro - prev.futuro
-      }
-    };
-    sess.awaitingNextDay = true;
-    saveDraft();
-    renderJogo();
   }
 
-  function advanceNextDay() {
-    const sess = state.activeSession;
-    if (!sess) return;
-    sess.awaitingNextDay = false;
-    sess.lastReaction = null;
+  function applyTurnAdvance(sess, tileId, cellIdx, preview) {
+    const elapsedSec = stopTurnTimerSeconds();
+    const row = Math.floor(cellIdx / 4);
+    const col = cellIdx % 4;
 
-    if (sess.sceneIdx < DATA.DIA30_SCENES.length - 1) {
-      sess.sceneIdx += 1;
-      const nextScene = DATA.DIA30_SCENES[sess.sceneIdx];
-
-      // Eventos automáticos realistas ao virar o Dia 25 (fatura + freela + rendimento)
-      if (nextScene.dia === 25) {
-        const notes = [];
-        sess.saldo = roundBRL(sess.saldo + CFG.sobraDia25);
-        notes.push(`+${formatBRL(CFG.sobraDia25)} de um freela rápido entrou na conta`);
-        if (sess.cofrinho > 0) {
-          const rend = roundBRL(sess.cofrinho * CFG.rendimentoCofrinho);
-          sess.cofrinho = roundBRL(sess.cofrinho + rend);
-          notes.push(`Cofrinho rendeu +${formatBRL(rend)}`);
-        }
-        if (sess.parcelaAtiva) {
-          const overflow = deductSaldo(sess, CFG.parcelaValor);
-          notes.push(`Parcela do fone (${formatBRL(CFG.parcelaValor)}) caiu na fatura`);
-          if (overflow > 0) notes.push(`Saldo não cobriu e ${formatBRL(overflow)} foi pro cartão`);
-        }
-        if (sess.divida > 0) {
-          const juros = roundBRL(sess.divida * CFG.jurosRotativo);
-          sess.divida = roundBRL(sess.divida + juros);
-          notes.push(`Rotativo do cartão somou +${formatBRL(juros)} de juros`);
-        }
-        sess.day25Notes = notes;
-      } else {
-        sess.day25Notes = null;
-      }
-
-      saveDraft();
-      renderJogo();
-      startSceneTimer(sess.sceneIdx);
+    if (tileId === "passar") {
+      sess.caixa = roundBRL(sess.caixa + sess.rendaTurno);
+      sess.lastPlacedIdx = null;
+      sess.lastActionNote = `Turno ${sess.turno}: você guardou a renda da cidade (+${formatBRL(sess.rendaTurno)}).`;
+      sess.turnLogs.push({ turno: sess.turno, action: `T${sess.turno}:pass`, seconds: elapsedSec });
     } else {
+      const tile = DATA.BAIRRO_TILES[tileId];
+      if (!tile || sess.caixa < tile.custo) return;
+
+      sess.grid[cellIdx] = tileId;
+      sess.caixa = roundBRL(sess.caixa - tile.custo);
+      sess.rendaTurno = roundBRL(sess.rendaTurno + preview.rendaAdicional);
+      sess.ar = clamp(sess.ar + preview.ar, 0, 100);
+      sess.bemEstar = clamp(sess.bemEstar + preview.bemEstar, 0, 100);
+      sess.comunidade = clamp(sess.comunidade + preview.comunidade, 0, 100);
+      if (tileId === "galpao") sess.usedGalpao = true;
+
+      // Recebe renda mensal do bairro após construir
+      sess.caixa = roundBRL(sess.caixa + sess.rendaTurno);
+      sess.lastPlacedIdx = cellIdx;
+      sess.lastActionNote = `${tile.nome} construída! ${preview.motivo}. (+${formatBRL(sess.rendaTurno)} de renda do bairro)`;
+      sess.turnLogs.push({ turno: sess.turno, action: `T${sess.turno}:${tileId.slice(0, 3)}@${row}${col}`, seconds: elapsedSec });
+    }
+
+    // Eventos climáticos e comunitários no meio do jogo (Turno 4 e Turno 7)
+    sess.eventBanner = null;
+    if (sess.turno === 4) {
+      const hortas = sess.grid.filter((x) => x === "horta").length;
+      if (hortas >= 2) {
+        sess.bemEstar = clamp(sess.bemEstar + 8, 0, 100);
+        sess.eventBanner = { tipo: "bom", titulo: DATA.BAIRRO_EVENTS[4].titulo, texto: DATA.BAIRRO_EVENTS[4].descricaoComVerde };
+      } else {
+        sess.bemEstar = clamp(sess.bemEstar - 8, 0, 100);
+        sess.caixa = Math.max(0, roundBRL(sess.caixa - 60));
+        sess.eventBanner = { tipo: "alerta", titulo: DATA.BAIRRO_EVENTS[4].titulo, texto: DATA.BAIRRO_EVENTS[4].descricaoSemVerde };
+      }
+    } else if (sess.turno === 7) {
+      const streetCount = sess.grid.filter((x) => x === "padaria" || x === "ciclovia" || x === "horta").length;
+      if (streetCount >= 3) {
+        sess.caixa = roundBRL(sess.caixa + 100);
+        sess.comunidade = clamp(sess.comunidade + 8, 0, 100);
+        sess.eventBanner = { tipo: "bom", titulo: DATA.BAIRRO_EVENTS[7].titulo, texto: DATA.BAIRRO_EVENTS[7].descricaoBoa };
+      } else {
+        sess.caixa = roundBRL(sess.caixa + 30);
+        sess.eventBanner = { tipo: "neutro", titulo: DATA.BAIRRO_EVENTS[7].titulo, texto: DATA.BAIRRO_EVENTS[7].descricaoMista };
+      }
+    }
+
+    const emptyLeft = sess.grid.filter((x) => x === "vazio").length;
+    if (sess.turno >= CFG.totalTurnos || emptyLeft === 0) {
       sess.step = "feedback";
       saveDraft();
       renderJogo();
+    } else {
+      sess.turno += 1;
+      saveDraft();
+      renderJogo();
+      startTurnTimer(sess.turno);
     }
   }
 
-  function finalizeDia30AndSubmit() {
+  function finalizeBairroAndSubmit() {
     const sess = state.activeSession;
     if (!sess || sess.enviado) return;
 
-    // Mapeia respostas humanas leves para o schema compatível com o Code.gs já implantado
     const prePct = clamp(Math.round(Number(sess.aePre || 3) * 20), 0, 100);
     const posPct = clamp(Math.round(((Number(sess.aePos || 3) + Number(sess.vontadeJogos || 3)) / 10) * 100), 0, 100);
     const deltaPP = +(posPct - prePct).toFixed(1);
     const normChangePct = calcNormalizedChange(prePct, posPct);
     const aeDelta = +(Number(sess.aePos) - Number(sess.aePre)).toFixed(2);
 
-    const logs = sess.sceneLogs;
+    const logs = sess.turnLogs;
     const tempoTotalRodadas = +logs.reduce((acc, item) => acc + Number(item.seconds || 0), 0).toFixed(1);
     const tempoMedioS = logs.length ? +(Math.min(120, tempoTotalRodadas / logs.length)).toFixed(1) : 0;
-
-    let slowest = logs[0] || { dia: 1, seconds: 0 };
+    let slowest = logs[0] || { turno: 1, seconds: 0 };
     logs.forEach((l) => { if (l.seconds > slowest.seconds) slowest = l; });
-    const rodadaMaisLenta = ("D" + slowest.dia + " (" + slowest.seconds + "s)").slice(0, 12);
-    const trilha = logs.map((l) => "D" + l.dia + "-" + l.choice).join(", ").slice(0, 60);
 
-    const perfilEconomico = classifyArchetype(sess.divida, sess.cofrinho, sess.futuro, sess.paz, sess.conexoes);
+    const rodadaMaisLenta = ("T" + slowest.turno + " (" + slowest.seconds + "s)").slice(0, 12);
+    const trilha = logs.map((l) => l.action).join("|").slice(0, 60);
+    const perfilEconomico = classifyBairroArchetype(sess.ar, sess.bemEstar, sess.comunidade, sess.caixa).slice(0, 40);
     const amostraValida = tempoTotalRodadas >= MIN_VALID_GAME_SECONDS;
-    const feedbackClean = (sess.feedback || "").trim();
-    const feedbackPayload = (`[Exp: ${sess.expectation}] ` + feedbackClean).trim().slice(0, 500);
+    const feedbackPayload = (`[Exp: ${sess.expectation}] ` + (sess.feedback || "").trim()).trim().slice(0, 500);
 
     const record = {
       sessionId: sess.sessionId,
@@ -839,10 +746,7 @@
       perfil: sess.perfil,
       faixaEtaria: sess.faixaEtaria,
       ref: sess.ref,
-      prePct,
-      posPct,
-      deltaPP,
-      normChangePct,
+      prePct, posPct, deltaPP, normChangePct,
       aePre: Number(sess.aePre),
       aePos: Number(sess.aePos),
       aeDelta,
@@ -852,8 +756,8 @@
       houvePausa: Boolean(sess.houvePausa),
       amostraValida,
       trilha,
-      betOutcome: (sess.betOutcome || "").slice(0, 16),
-      perfilEconomico: perfilEconomico.slice(0, 40),
+      betOutcome: sess.usedGalpao ? "com_galpao" : "sem_galpao",
+      perfilEconomico,
       nps: Number(sess.nps),
       feedback: feedbackPayload,
       origem: "REAL",
@@ -879,102 +783,101 @@
           record.enviado = true;
           sess.syncStatus = "synced";
           saveLocalData();
-          showToast("Obrigado! Seu retorno já chegou para a equipe.", "success");
+          showToast("Seu bairro e retorno foram salvos!", "success");
         } else {
           sess.syncStatus = "error";
-          showToast("Salvo aqui no aparelho — se quiser, copie o recibo abaixo.", "warning");
+          showToast("Salvo no navegador (use 'Copiar recibo' se offline).", "warning");
         }
-        if (state.activeTab === "jogo" && state.activeSession && state.activeSession.step === "wrapped") {
-          renderJogo();
-        }
+        if (state.activeTab === "jogo" && state.activeSession && state.activeSession.step === "wrapped") renderJogo();
       });
     }
   }
 
-  function buildReceiptText(record) {
-    const tokenPayload = encodeBase64Utf8(JSON.stringify(record));
-    return [
-      "=== RECIBO ETHOSPLAY • DIA 30 ===",
-      "Código: " + record.codigo + " | Perfil: " + record.perfil,
-      "Estilo no Mês: " + record.perfilEconomico,
-      "Nota de Experiência: " + record.nps + "/10",
-      "<<<ETHOS-RECIBO:" + tokenPayload + ">>>"
-    ].join("\n");
-  }
-
-  function renderMetersHtml(sess) {
-    const meterItem = (icon, label, valText, pct, barColor, textTone) => `
-      <div class="bg-sand/60 rounded-2xl p-2.5 border border-ink/8">
-        <div class="flex items-center justify-between gap-1 text-[11px] text-muted mb-1">
-          <span class="inline-flex items-center gap-1 font-medium">${icon}<span>${label}</span></span>
-          <span class="font-mono font-semibold ${textTone || "text-ink"}">${valText}</span>
-        </div>
-        <div class="w-full h-1.5 bg-ink/10 rounded-full overflow-hidden">
-          <div class="h-full ${barColor} transition-all duration-300 rounded-full" style="width:${clamp(pct, 0, 100)}%"></div>
-        </div>
-      </div>
-    `;
-
+  function renderBoardGridHtml(grid, interactive, selectedTile, lastPlacedIdx, hoveredCell) {
     return `
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-4">
-        ${meterItem(ICONS.wallet, "Bolso", formatBRL(sess.saldo), Math.round((sess.saldo / 700) * 100), "bg-forest", "text-forest")}
-        ${meterItem(ICONS.heart, "Paz Mental", sess.paz + "%", sess.paz, sess.paz >= 50 ? "bg-ocre" : "bg-terracotta", "text-ink")}
-        ${meterItem(ICONS.users, "Conexões", sess.conexoes + "%", sess.conexoes, "bg-plum", "text-ink")}
-        ${meterItem(ICONS.compass, "Futuro", sess.futuro + "%", sess.futuro, "bg-forest", "text-ink")}
-      </div>
-      <div class="flex flex-wrap items-center justify-between gap-2 text-xs px-1 mb-4 text-muted">
-        <span>Cofrinho: <strong class="text-forest font-mono">${formatBRL(sess.cofrinho)}</strong></span>
-        ${sess.parcelaAtiva ? `<span class="px-2 py-0.5 rounded-full bg-ocre/15 text-ink font-medium text-[11px]">Parcela do fone ativa (${formatBRL(CFG.parcelaValor)})</span>` : ""}
-        <span>Fatura no cartão: <strong class="${sess.divida > 0 ? "text-terracotta" : "text-ink"} font-mono">${formatBRL(sess.divida)}</strong></span>
+      <div class="grid grid-cols-4 gap-2 sm:gap-2.5">
+        ${grid.map((cell, idx) => {
+          const isNew = lastPlacedIdx === idx;
+          if (cell === "rio") {
+            return `
+              <div class="aspect-square rounded-2xl border border-[#2D7D90]/35 bg-[#D4EAEF] flex flex-col items-center justify-center p-1 select-none" title="Rio do Bairro">
+                ${ICONS.rioSvg}
+                <span class="text-[9px] font-bold text-[#1D5766] mt-0.5 hidden sm:block">Rio</span>
+              </div>
+            `;
+          }
+          if (cell === "vazio") {
+            const isHover = hoveredCell === idx;
+            return `
+              <button type="button" ${interactive ? `data-build-cell="${idx}"` : "disabled"}
+                class="aspect-square rounded-2xl border-2 border-dashed transition flex flex-col items-center justify-center p-1 ${interactive ? (isHover ? "border-terracotta bg-terracotta/10 scale-[1.03] cursor-pointer" : "border-forest/25 bg-[#F4EFE3] hover:border-terracotta hover:bg-terracotta/8 cursor-pointer") : "border-ink/10 bg-[#F4EFE3] opacity-80"}">
+                <span class="w-2.5 h-2.5 rounded-full bg-forest/25"></span>
+                <span class="text-[9px] font-semibold text-muted mt-1 hidden sm:block">${interactive ? "Construir" : "Livre"}</span>
+              </button>
+            `;
+          }
+          const tile = DATA.BAIRRO_TILES[cell];
+          return `
+            <div class="aspect-square rounded-2xl border ${tile ? tile.corTile : "bg-white border-ink/15"} ${isNew ? "tile-pop ring-2 ring-terracotta/50" : ""} flex flex-col items-center justify-center p-1 select-none shadow-xs" title="${escapeHtml(tile ? tile.nome : "")}">
+              ${tile ? tile.svg : ""}
+              <span class="text-[9px] font-bold text-ink mt-0.5 truncate max-w-full px-0.5 hidden sm:block">${escapeHtml(tile ? tile.nome.split(" ")[0] : "")}</span>
+            </div>
+          `;
+        }).join("")}
       </div>
     `;
   }
 
   function renderJogo() {
     const container = document.getElementById("view-jogo");
-    if (!state.activeSession) state.activeSession = createEmptySession(deepPerfil);
+    if (!state.activeSession) state.activeSession = createEmptyBairroSession(deepPerfil);
     const sess = state.activeSession;
 
-    // 1. ENTRADA RÁPIDA (Sem cara de formulário burocrático)
+    // 1. ENTRADA RÁPIDA + PRÉVIA DO TABULEIRO
     if (sess.step === "intro") {
       const isMinor = sess.faixaEtaria === "<18";
       container.innerHTML = `
         <div class="grid lg:grid-cols-12 gap-6 items-start">
-          <!-- Coluna Visual: Capa do Piloto -->
           <div class="lg:col-span-5 space-y-4">
             <div class="card-editorial rounded-3xl overflow-hidden">
               <div class="relative aspect-video bg-sand">
-                <img src="./cover-dia30.png" alt="Ilustração do jogo Dia 30" class="w-full h-full object-cover" />
+                <img src="./cover-bairro-vivo.png" alt="Ilustração do jogo Bairro Vivo" class="w-full h-full object-cover" />
                 <span class="absolute top-3 left-3 px-3 py-1 rounded-full bg-paper/95 text-ink text-[11px] font-bold border border-ink/10 shadow-xs">
-                  Piloto Jogável • ~3 min
+                  Tabuleiro Interativo • ~2 min
                 </span>
               </div>
               <div class="p-5">
-                <div class="text-[11px] font-bold uppercase tracking-widest text-terracotta mb-1">Núcleo EthosPlay • São Paulo</div>
-                <h1 class="font-display text-2xl sm:text-3xl font-bold text-ink leading-tight mb-2">Dia 30</h1>
-                <p class="text-sm text-muted leading-relaxed">
-                  Um mês inteiro cabe em 7 conversas reais no celular: salário caindo, grupo chamando pro feriado, notebook quebrando e aquela "combinada garantida". Sem prova chata — só suas escolhas e o estrago (ou alívio) no fim do mês.
+                <div class="text-[11px] font-bold uppercase tracking-widest text-terracotta mb-1">Piloto Jogável EthosPlay</div>
+                <h1 class="font-display text-2xl sm:text-3xl font-bold text-ink leading-tight mb-2">Bairro Vivo</h1>
+                <p class="text-sm text-muted leading-relaxed mb-3">
+                  Você recebeu 16 quadras para transformar em 8 turnos. Coloque hortas perto de casas, conecte ciclovias, gere energia solar ou encare a tentação de um galpão rápido que dá dinheiro na hora — mas solta fumaça na vizinhança!
                 </p>
+                <div class="p-3 rounded-2xl bg-sand/60 border border-ink/10">
+                  <div class="text-[10px] font-bold uppercase tracking-wider text-muted mb-2">Prévia do seu terreno inicial</div>
+                  ${renderBoardGridHtml(DATA.BAIRRO_INITIAL_GRID, false, null, null, null)}
+                </div>
               </div>
             </div>
           </div>
 
-          <!-- Coluna de Entrada Leve -->
           <div class="lg:col-span-7 card-editorial rounded-3xl p-5 sm:p-7">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
               <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-forest bg-forest/10 px-3 py-1 rounded-full">
                 ${ICONS.shield} <span>100% anônimo • Código ${escapeHtml(sess.codigo)}</span>
               </span>
-              <span class="inline-flex items-center gap-1 text-xs text-muted">
-                ${ICONS.clock} <span>7 cenas rápidas</span>
-              </span>
+              <span class="inline-flex items-center gap-1 text-xs text-muted">${ICONS.clock} <span>8 turnos rápidos</span></span>
             </div>
 
-            <form id="form-intro-dia30" class="space-y-4">
+            <form id="form-intro-bairro" class="space-y-4">
               <div>
-                <span class="block text-xs font-bold text-ink mb-2">Quem está jogando agora?</span>
+                <span class="block text-xs font-bold text-ink mb-2">Quem está construindo agora?</span>
                 <div class="flex flex-wrap gap-2">
-                  {PROFILES}
+                  ${["Estudante/Jogador", "Desenvolvedor/Estúdio", "Investidor/Mentor", "Outro"].map((p) => `
+                    <button type="button" data-intro-perfil="${p}"
+                      class="px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer transition ${sess.perfil === p ? "border-ink bg-ink text-paper" : "border-ink/15 bg-white text-muted hover:text-ink"}">
+                      ${p}
+                    </button>
+                  `).join("")}
                 </div>
               </div>
 
@@ -1000,7 +903,7 @@
               </div>
 
               <div>
-                <span class="block text-xs font-bold text-ink mb-1.5">O que você espera encontrar antes de apertar Play?</span>
+                <span class="block text-xs font-bold text-ink mb-1.5">O que você espera deste piloto antes de começar?</span>
                 <div class="flex flex-wrap gap-2">
                   ${DATA.PRE_EXPECTATION_TAGS.map((tag) => `
                     <button type="button" data-exp="${escapeHtml(tag)}"
@@ -1012,7 +915,7 @@
               </div>
 
               <div>
-                <span class="block text-xs font-bold text-ink mb-1.5">Antes de começar: quão tranquilo(a) você se sente hoje lidando com imprevistos de grana?</span>
+                <span class="block text-xs font-bold text-ink mb-1.5">Antes do Play: quão animado(a) ou confiante você está para equilibrar economia e qualidade de vida na cidade?</span>
                 <div class="grid grid-cols-5 gap-2">
                   ${[1, 2, 3, 4, 5].map((n) => `
                     <button type="button" data-pre-conf="${n}"
@@ -1022,50 +925,37 @@
                   `).join("")}
                 </div>
                 <div class="flex justify-between text-[10px] text-muted mt-1">
-                  <span>1 = No sufoco</span>
-                  <span>5 = Bem tranquilo(a)</span>
+                  <span>1 = Vai ser difícil</span>
+                  <span>5 = Manda ver!</span>
                 </div>
               </div>
 
               <label class="flex items-start gap-2.5 p-3 rounded-2xl bg-sand/60 border border-ink/10 cursor-pointer">
                 <input id="intro-lgpd" type="checkbox" ${sess.lgpdConsent ? "checked" : ""} required class="mt-0.5 w-4 h-4 accent-terracotta" />
                 <span class="text-xs text-muted leading-relaxed">
-                  Topar participar de forma anônima? Suas escolhas e impressões ajudam a melhorar o projeto (sem guardar dados pessoais).
+                  Topa participar de forma anônima? Suas jogadas e feedback nos ajudam a melhorar o projeto (LGPD, sem dados pessoais).
                 </span>
               </label>
 
               <button type="submit" class="w-full py-3.5 rounded-2xl bg-terracotta hover:bg-terracotta/90 text-paper font-bold text-sm sm:text-base btn-tactile cursor-pointer">
-                Abrir meu celular — Começar Dia 01
+                Abrir Terreno — Começar Turno 1
               </button>
             </form>
           </div>
         </div>
-      `.replace("{PROFILES}", ["Estudante/Jogador", "Desenvolvedor/Estúdio", "Investidor/Mentor", "Outro"].map((p) => `
-        <button type="button" data-intro-perfil="${p}"
-          class="px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer transition ${sess.perfil === p ? "border-ink bg-ink text-paper" : "border-ink/15 bg-white text-muted hover:text-ink"}">
-          ${p}
-        </button>
-      `).join(""));
+      `;
 
-      container.querySelectorAll("[data-intro-perfil]").forEach((b) => {
-        b.addEventListener("click", () => { sess.perfil = b.getAttribute("data-intro-perfil"); saveDraft(); renderJogo(); });
-      });
-      container.querySelectorAll("[data-age]").forEach((b) => {
-        b.addEventListener("click", () => {
-          sess.faixaEtaria = b.getAttribute("data-age");
-          if (sess.faixaEtaria === "<18") sess.apelido = "";
-          saveDraft();
-          renderJogo();
-        });
-      });
-      container.querySelectorAll("[data-exp]").forEach((b) => {
-        b.addEventListener("click", () => { sess.expectation = b.getAttribute("data-exp"); saveDraft(); renderJogo(); });
-      });
-      container.querySelectorAll("[data-pre-conf]").forEach((b) => {
-        b.addEventListener("click", () => { sess.aePre = Number(b.getAttribute("data-pre-conf")); saveDraft(); renderJogo(); });
-      });
+      container.querySelectorAll("[data-intro-perfil]").forEach((b) => b.addEventListener("click", () => { sess.perfil = b.getAttribute("data-intro-perfil"); saveDraft(); renderJogo(); }));
+      container.querySelectorAll("[data-age]").forEach((b) => b.addEventListener("click", () => {
+        sess.faixaEtaria = b.getAttribute("data-age");
+        if (sess.faixaEtaria === "<18") sess.apelido = "";
+        saveDraft();
+        renderJogo();
+      }));
+      container.querySelectorAll("[data-exp]").forEach((b) => b.addEventListener("click", () => { sess.expectation = b.getAttribute("data-exp"); saveDraft(); renderJogo(); }));
+      container.querySelectorAll("[data-pre-conf]").forEach((b) => b.addEventListener("click", () => { sess.aePre = Number(b.getAttribute("data-pre-conf")); saveDraft(); renderJogo(); }));
 
-      document.getElementById("form-intro-dia30").addEventListener("submit", (e) => {
+      document.getElementById("form-intro-bairro").addEventListener("submit", (e) => {
         e.preventDefault();
         const apEl = document.getElementById("intro-apelido");
         sess.apelido = apEl ? apEl.value.trim().slice(0, 40) : "";
@@ -1090,155 +980,184 @@
         }
 
         sess.step = "play";
-        sess.sceneIdx = 0;
-        sess.awaitingNextDay = false;
+        sess.turno = 1;
         saveDraft();
         renderJogo();
-        startSceneTimer(0);
+        startTurnTimer(1);
       });
       return;
     }
 
-    // 2. SIMULAÇÃO ESTILO CELULAR INTERATIVO ("DIA 30")
+    // 2. TABULEIRO INTERATIVO 4x4 ("BAIRRO VIVO")
     if (sess.step === "play") {
-      const scene = DATA.DIA30_SCENES[sess.sceneIdx];
-      const progressPct = Math.round(((sess.sceneIdx + 1) / DATA.DIA30_SCENES.length) * 100);
+      if (state.timer.turnoIdx !== sess.turno) startTurnTimer(sess.turno);
+      else if (state.timer.paused && !document.hidden) resumeTurnTimer();
 
-      if (!sess.awaitingNextDay) {
-        if (state.timer.sceneIdx !== sess.sceneIdx) startSceneTimer(sess.sceneIdx);
-        else if (state.timer.paused && !document.hidden) resumeSceneTimer();
-      }
+      const skyTone = sess.ar >= 65
+        ? "bg-[#E6F3EA] border-forest/25 text-forest"
+        : (sess.ar >= 45 ? "bg-ocre/15 border-ocre/30 text-ink" : "bg-[#E3DDD5] border-ink/25 text-ink");
+      const skyLabel = sess.ar >= 65
+        ? "Céu limpo e passarinhos cantando"
+        : (sess.ar >= 45 ? "Ar moderado — pede mais verde" : "Neblina de fumaça no bairro!");
 
-      const day25Banner = (sess.day25Notes && sess.day25Notes.length && !sess.awaitingNextDay) ? `
-        <div class="mb-4 p-3 rounded-2xl bg-ocre/15 border border-ocre/30 text-xs text-ink">
-          <div class="font-bold mb-1">Atualização do dia 25:</div>
-          <ul class="list-disc pl-4 space-y-0.5 text-muted">
-            ${sess.day25Notes.map((n) => `<li>${escapeHtml(n)}</li>`).join("")}
-          </ul>
-        </div>
-      ` : "";
-
-      let bodyHtml = "";
-      if (sess.awaitingNextDay && sess.lastReaction) {
-        const lr = sess.lastReaction;
-        const deltaChips = [];
-        if (lr.deltas.saldo !== 0) deltaChips.push(`Bolso ${lr.deltas.saldo > 0 ? "+" : ""}${formatBRL(lr.deltas.saldo)}`);
-        if (lr.deltas.cofrinho !== 0) deltaChips.push(`Cofrinho ${lr.deltas.cofrinho > 0 ? "+" : ""}${formatBRL(lr.deltas.cofrinho)}`);
-        if (lr.deltas.divida !== 0) deltaChips.push(`Fatura ${lr.deltas.divida > 0 ? "+" : ""}${formatBRL(lr.deltas.divida)}`);
-        if (lr.deltas.paz !== 0) deltaChips.push(`Paz ${lr.deltas.paz > 0 ? "+" : ""}${lr.deltas.paz}%`);
-        if (lr.deltas.conexoes !== 0) deltaChips.push(`Conexões ${lr.deltas.conexoes > 0 ? "+" : ""}${lr.deltas.conexoes}%`);
-
-        bodyHtml = `
-          <div class="space-y-4">
-            <div class="p-4 rounded-2xl bg-sand/70 border border-ink/10">
-              <div class="text-[11px] font-bold uppercase tracking-wider text-muted mb-1">${escapeHtml(lr.remetente)}</div>
-              <p class="text-sm sm:text-base font-medium text-ink leading-relaxed">${escapeHtml(lr.reacao)}</p>
-            </div>
-            ${lr.alertaTexto ? `
-              <div class="p-3 rounded-2xl bg-terracotta/10 border border-terracotta/30 text-xs font-semibold text-terracotta">
-                ${escapeHtml(lr.alertaTexto)}
-              </div>
-            ` : ""}
-            ${deltaChips.length ? `
-              <div class="flex flex-wrap gap-1.5">
-                ${deltaChips.map((ch) => `<span class="px-2.5 py-1 rounded-full bg-paper border border-ink/10 text-[11px] font-mono text-ink">${escapeHtml(ch)}</span>`).join("")}
-              </div>
-            ` : ""}
-            <button id="btn-next-day" type="button" class="w-full py-3.5 rounded-2xl bg-ink hover:bg-ink/90 text-paper font-bold text-sm btn-tactile cursor-pointer">
-              ${sess.sceneIdx < DATA.DIA30_SCENES.length - 1 ? "Ir para o " + escapeHtml("Dia " + String(DATA.DIA30_SCENES[sess.sceneIdx + 1].dia).padStart(2, "0")) + " →" : "Fechar o Dia 30 →"}
-            </button>
-          </div>
-        `;
-      } else {
-        bodyHtml = `
-          ${day25Banner}
-          <!-- Bolha de Mensagem no Celular -->
-          <div class="bg-sand/50 rounded-2xl p-4 border border-ink/10 mb-4">
-            <div class="flex items-center gap-3 mb-2.5">
-              <div class="w-9 h-9 rounded-full ${escapeHtml(scene.avatarCor)} flex items-center justify-center font-bold text-xs shrink-0">
-                ${escapeHtml(scene.avatarIniciais)}
-              </div>
-              <div>
-                <div class="font-bold text-sm text-ink leading-tight">${escapeHtml(scene.remetente)}</div>
-                <div class="text-[11px] text-muted">${escapeHtml(scene.contextoDia)} • ${escapeHtml(scene.hora)}</div>
-              </div>
-            </div>
-            <p class="text-sm sm:text-base text-ink leading-relaxed font-medium">
-              "${escapeHtml(scene.mensagem)}"
-            </p>
-          </div>
-
-          <div class="space-y-2.5">
-            ${scene.opcoes.map((op) => {
-              let disabled = false;
-              let lockReason = "";
-              if (op.requerCofrinho && sess.cofrinho < op.requerCofrinho) {
-                disabled = true;
-                lockReason = `Precisa de ${formatBRL(op.requerCofrinho)} no cofrinho`;
-              }
-              if (op.requerDivida && sess.divida <= 0) {
-                disabled = true;
-                lockReason = "Você não tem fatura pendente";
-              }
-              if (op.requerSemDividaESaldo && (sess.divida > 0 || sess.saldo < op.requerSemDividaESaldo)) {
-                disabled = true;
-                lockReason = sess.divida > 0 ? "Disponível apenas com fatura zerada" : `Precisa de ${formatBRL(op.requerSemDividaESaldo)} no bolso`;
-              }
-              return `
-                <button type="button" data-scene-choice="${op.letra}" ${disabled ? "disabled" : ""}
-                  class="w-full text-left p-3.5 sm:p-4 rounded-2xl border transition ${disabled ? "bg-sand/40 border-ink/10 opacity-55 cursor-not-allowed" : "bg-white border-ink/15 hover:border-terracotta hover:bg-terracotta/5 cursor-pointer btn-tactile"}">
-                  <div class="flex flex-wrap items-center justify-between gap-2">
-                    <span class="font-semibold text-sm text-ink">${escapeHtml(op.texto)}</span>
-                    <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${disabled ? "bg-terracotta/15 text-terracotta" : "bg-sand text-muted"}">
-                      ${escapeHtml(disabled ? lockReason : op.tom)}
-                    </span>
-                  </div>
-                </button>
-              `;
-            }).join("")}
-          </div>
-        `;
-      }
+      const selectedTileDef = DATA.BAIRRO_TILES[sess.selectedTile];
+      const hoverPreview = (sess.hoveredCell !== null && sess.grid[sess.hoveredCell] === "vazio")
+        ? calculatePlacementPreview(sess.grid, sess.hoveredCell, sess.selectedTile)
+        : null;
 
       container.innerHTML = `
-        <div class="max-w-xl mx-auto">
-          <div class="flex items-center justify-between text-xs text-muted mb-2 px-1">
-            <span class="font-display font-bold text-ink text-sm">Dia ${String(scene.dia).padStart(2, "0")} de 30</span>
-            <span>Cena ${sess.sceneIdx + 1} de ${DATA.DIA30_SCENES.length}</span>
-          </div>
-          <div class="w-full h-1.5 bg-sand rounded-full overflow-hidden mb-4">
-            <div class="h-full bg-terracotta transition-all duration-300" style="width:${progressPct}%"></div>
+        <div class="space-y-4">
+          <!-- Barra de Atmosfera & Turno -->
+          <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-2xl border ${skyTone} text-xs font-semibold">
+            <span class="inline-flex items-center gap-1.5">${ICONS.leaf} <span>${skyLabel}</span></span>
+            <span class="font-mono">Turno ${sess.turno} de ${CFG.totalTurnos}</span>
           </div>
 
-          ${renderMetersHtml(sess)}
+          <!-- 4 Medidores Vivos -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div class="card-editorial rounded-2xl p-3">
+              <div class="flex items-center justify-between text-[11px] text-muted mb-1">
+                <span class="inline-flex items-center gap-1 font-semibold">${ICONS.wallet}<span>Caixa</span></span>
+                <span class="font-mono text-[10px] text-forest">+${formatBRL(sess.rendaTurno)}/t</span>
+              </div>
+              <div class="font-display text-xl font-bold text-ink">${formatBRL(sess.caixa)}</div>
+            </div>
+            <div class="card-editorial rounded-2xl p-3">
+              <div class="flex items-center justify-between text-[11px] text-muted mb-1">
+                <span class="inline-flex items-center gap-1 font-semibold">${ICONS.leaf}<span>Ar Puro</span></span>
+                <span class="font-mono font-bold text-ink">${sess.ar}%</span>
+              </div>
+              <div class="w-full h-1.5 bg-sand rounded-full overflow-hidden"><div class="h-full ${sess.ar >= 50 ? "bg-forest" : "bg-terracotta"} transition-all" style="width:${sess.ar}%"></div></div>
+            </div>
+            <div class="card-editorial rounded-2xl p-3">
+              <div class="flex items-center justify-between text-[11px] text-muted mb-1">
+                <span class="inline-flex items-center gap-1 font-semibold">${ICONS.heart}<span>Bem-Estar</span></span>
+                <span class="font-mono font-bold text-ink">${sess.bemEstar}%</span>
+              </div>
+              <div class="w-full h-1.5 bg-sand rounded-full overflow-hidden"><div class="h-full ${sess.bemEstar >= 50 ? "bg-ocre" : "bg-terracotta"} transition-all" style="width:${sess.bemEstar}%"></div></div>
+            </div>
+            <div class="card-editorial rounded-2xl p-3">
+              <div class="flex items-center justify-between text-[11px] text-muted mb-1">
+                <span class="inline-flex items-center gap-1 font-semibold">${ICONS.users}<span>Comunidade</span></span>
+                <span class="font-mono font-bold text-ink">${sess.comunidade}%</span>
+              </div>
+              <div class="w-full h-1.5 bg-sand rounded-full overflow-hidden"><div class="h-full bg-plum transition-all" style="width:${sess.comunidade}%"></div></div>
+            </div>
+          </div>
 
-          <!-- Moldura estilo Celular Interativo -->
-          <div class="card-editorial rounded-3xl p-4 sm:p-6">
-            ${bodyHtml}
+          ${sess.eventBanner ? `
+            <div class="p-3.5 rounded-2xl border ${sess.eventBanner.tipo === "alerta" ? "bg-terracotta/12 border-terracotta/35 text-ink" : "bg-forest/12 border-forest/30 text-ink"} text-xs fade-in">
+              <strong class="block font-bold mb-0.5">${escapeHtml(sess.eventBanner.titulo)}</strong>
+              <span class="text-muted">${escapeHtml(sess.eventBanner.texto)}</span>
+            </div>
+          ` : ""}
+
+          <div class="grid lg:grid-cols-12 gap-5 items-start">
+            <!-- Tabuleiro 4x4 -->
+            <div class="lg:col-span-7 card-editorial rounded-3xl p-4 sm:p-5 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-bold text-ink">Mapa do seu Bairro (toque para construir)</span>
+                <span class="text-[11px] font-semibold text-terracotta">Peça selecionada: ${escapeHtml(selectedTileDef.nome)}</span>
+              </div>
+
+              ${renderBoardGridHtml(sess.grid, true, sess.selectedTile, sess.lastPlacedIdx, sess.hoveredCell)}
+
+              <!-- Feedback instantâneo / Prévia de sinergia -->
+              <div class="p-3 rounded-2xl bg-sand/70 border border-ink/10 text-xs text-ink min-h-[48px] flex items-center justify-between gap-2">
+                ${hoverPreview ? `
+                  <span><strong>Prévia aqui:</strong> ${escapeHtml(hoverPreview.motivo)} (Ar ${hoverPreview.ar >= 0 ? "+" : ""}${hoverPreview.ar}, Bem-Estar ${hoverPreview.bemEstar >= 0 ? "+" : ""}${hoverPreview.bemEstar})</span>
+                ` : `
+                  <span>${escapeHtml(sess.lastActionNote)}</span>
+                `}
+              </div>
+            </div>
+
+            <!-- Paleta Tátil de Construção -->
+            <div class="lg:col-span-5 card-editorial rounded-3xl p-4 sm:p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <h2 class="font-display text-lg font-bold text-ink">Escolha o que construir</h2>
+                <button id="btn-pass-turn" type="button" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-sand hover:bg-sand/80 text-ink cursor-pointer">
+                  Pular turno (+${formatBRL(sess.rendaTurno)})
+                </button>
+              </div>
+
+              <div class="grid grid-cols-2 lg:grid-cols-1 gap-2">
+                ${Object.values(DATA.BAIRRO_TILES).map((t) => {
+                  const isSel = sess.selectedTile === t.id;
+                  const canAfford = sess.caixa >= t.custo;
+                  const costLabel = t.custo < 0 ? `+${formatBRL(Math.abs(t.custo))} agora` : formatBRL(t.custo);
+                  return `
+                    <button type="button" data-select-tile="${t.id}" ${!canAfford ? "disabled" : ""}
+                      class="text-left p-2.5 sm:p-3 rounded-2xl border transition flex items-center gap-3 ${!canAfford ? "opacity-45 bg-sand/40 border-ink/10 cursor-not-allowed" : (isSel ? "border-2 border-ink bg-white ring-2 ring-terracotta/25 cursor-pointer" : t.corCard + " hover:border-ink/40 cursor-pointer")}">
+                      <div class="shrink-0">${t.svg}</div>
+                      <div class="min-w-0 flex-1">
+                        <div class="flex items-center justify-between gap-1">
+                          <span class="font-bold text-xs sm:text-sm text-ink truncate">${escapeHtml(t.nome)}</span>
+                          <span class="font-mono text-[11px] font-bold ${t.custo < 0 ? "text-terracotta" : "text-forest"} shrink-0">${costLabel}</span>
+                        </div>
+                        <p class="text-[10px] sm:text-[11px] text-muted truncate mt-0.5">${escapeHtml(t.dicaCurta)}</p>
+                      </div>
+                    </button>
+                  `;
+                }).join("")}
+              </div>
+            </div>
           </div>
         </div>
       `;
 
-      container.querySelectorAll("[data-scene-choice]").forEach((b) => {
-        b.addEventListener("click", () => handleSceneChoice(b.getAttribute("data-scene-choice")));
+      container.querySelectorAll("[data-select-tile]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          sess.selectedTile = btn.getAttribute("data-select-tile");
+          saveDraft();
+          renderJogo();
+        });
       });
-      const nextBtn = document.getElementById("btn-next-day");
-      if (nextBtn) nextBtn.addEventListener("click", advanceNextDay);
+
+      container.querySelectorAll("[data-build-cell]").forEach((btn) => {
+        const idx = Number(btn.getAttribute("data-build-cell"));
+        btn.addEventListener("mouseenter", () => {
+          if (sess.hoveredCell !== idx) {
+            sess.hoveredCell = idx;
+            const noteEl = container.querySelector(".min-h-\\[48px\\]");
+            const prev = calculatePlacementPreview(sess.grid, idx, sess.selectedTile);
+            if (noteEl && prev) {
+              noteEl.innerHTML = `<span><strong>Prévia aqui:</strong> ${escapeHtml(prev.motivo)} (Ar ${prev.ar >= 0 ? "+" : ""}${prev.ar}, Bem-Estar ${prev.bemEstar >= 0 ? "+" : ""}${prev.bemEstar})</span>`;
+            }
+          }
+        });
+        btn.addEventListener("click", () => {
+          const tile = DATA.BAIRRO_TILES[sess.selectedTile];
+          if (!tile) return;
+          if (sess.caixa < tile.custo) {
+            showToast("Caixa insuficiente para esta peça! Escolha outra ou pule o turno.", "warning");
+            return;
+          }
+          const preview = calculatePlacementPreview(sess.grid, idx, sess.selectedTile);
+          if (!preview) return;
+          sess.hoveredCell = null;
+          applyTurnAdvance(sess, sess.selectedTile, idx, preview);
+        });
+      });
+
+      document.getElementById("btn-pass-turn").addEventListener("click", () => {
+        applyTurnAdvance(sess, "passar", 0, null);
+      });
       return;
     }
 
-    // 3. FEEDBACK HUMANO PÓS-JOGO (Rápido e sem prova escolar)
+    // 3. FEEDBACK RÁPIDO PÓS-JOGO
     if (sess.step === "feedback") {
       container.innerHTML = `
         <div class="max-w-xl mx-auto card-editorial rounded-3xl p-5 sm:p-7 space-y-5">
           <div>
-            <span class="text-[11px] font-bold uppercase tracking-widest text-forest">Fim do Mês • Sua Opinião</span>
-            <h2 class="font-display text-2xl font-bold text-ink mt-1">Como foi viver esse Dia 30?</h2>
-            <p class="text-xs text-muted mt-1">Sem gabarito, sem nota de prova — só seu retorno sincero para ajudar os criadores.</p>
+            <span class="text-[11px] font-bold uppercase tracking-widest text-forest">Fim dos 8 Turnos • Sua Opinião</span>
+            <h2 class="font-display text-2xl font-bold text-ink mt-1">Curtiu construir seu Bairro Vivo?</h2>
+            <p class="text-xs text-muted mt-1">Sem prova nem gabarito — só seu retorno sincero para ajudar a melhorar o jogo.</p>
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-ink mb-2">1. Depois de jogar, quão preparado(a) você se sente para lidar com pressões parecidas na vida real?</label>
+            <label class="block text-xs font-bold text-ink mb-2">1. O jogo mudou ou reforçou sua percepção sobre equilibrar dinheiro rápido e bem-estar coletivo?</label>
             <div class="grid grid-cols-5 gap-2">
               ${[1, 2, 3, 4, 5].map((n) => `
                 <button type="button" data-pos-ae="${n}"
@@ -1248,7 +1167,7 @@
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-ink mb-2">2. O jogo te deu vontade de experimentar mais jogos brasileiros com propósito?</label>
+            <label class="block text-xs font-bold text-ink mb-2">2. Deu vontade de jogar mais jogos brasileiros desse estilo?</label>
             <div class="grid grid-cols-5 gap-2">
               ${[1, 2, 3, 4, 5].map((n) => `
                 <button type="button" data-pos-vontade="${n}"
@@ -1258,7 +1177,7 @@
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-ink mb-2">3. De 0 a 10, quanto você recomendaria o Dia 30 para um amigo?</label>
+            <label class="block text-xs font-bold text-ink mb-2">3. De 0 a 10, quanto você recomendaria o Bairro Vivo para um amigo?</label>
             <div class="grid grid-cols-6 sm:grid-cols-11 gap-1.5">
               ${Array.from({ length: 11 }, (_, i) => `
                 <button type="button" data-nps="${i}"
@@ -1269,99 +1188,99 @@
 
           <div>
             <label class="block text-xs font-bold text-ink mb-1.5" for="post-feedback-text">
-              Qual cena te surpreendeu mais ou o que você mudaria no jogo? (opcional)
+              O que foi mais divertido ou o que você adicionaria nesse tabuleiro? (opcional)
             </label>
             <textarea id="post-feedback-text" rows="3" maxlength="460"
-              placeholder="Escreva livremente... (sem colocar nome completo ou telefone)"
+              placeholder="Escreva livremente... (sem dados pessoais)"
               class="w-full p-3 bg-paper/50 border border-ink/15 rounded-2xl text-sm focus:ring-2 focus:ring-terracotta focus:outline-none">${escapeHtml(sess.feedback)}</textarea>
           </div>
 
           <button id="btn-ver-wrapped" type="button" ${sess.nps === null ? "disabled" : ""}
             class="w-full py-3.5 rounded-2xl font-bold text-sm transition ${sess.nps === null ? "bg-sand text-muted cursor-not-allowed" : "bg-terracotta hover:bg-terracotta/90 text-paper btn-tactile cursor-pointer"}">
-            ${sess.nps === null ? "Escolha uma nota de 0 a 10 acima para continuar" : "Revelar meu Resumo do Dia 30 →"}
+            ${sess.nps === null ? "Escolha uma nota de 0 a 10 acima para continuar" : "Ver Cartão Final do Meu Bairro →"}
           </button>
         </div>
       `;
 
-      container.querySelectorAll("[data-pos-ae]").forEach((b) => {
-        b.addEventListener("click", () => { sess.aePos = Number(b.getAttribute("data-pos-ae")); saveDraft(); renderJogo(); });
-      });
-      container.querySelectorAll("[data-pos-vontade]").forEach((b) => {
-        b.addEventListener("click", () => { sess.vontadeJogos = Number(b.getAttribute("data-pos-vontade")); saveDraft(); renderJogo(); });
-      });
-      container.querySelectorAll("[data-nps]").forEach((b) => {
-        b.addEventListener("click", () => {
-          sess.nps = Number(b.getAttribute("data-nps"));
-          const fb = document.getElementById("post-feedback-text");
-          if (fb) sess.feedback = fb.value;
-          saveDraft();
-          renderJogo();
-        });
-      });
+      container.querySelectorAll("[data-pos-ae]").forEach((b) => b.addEventListener("click", () => { sess.aePos = Number(b.getAttribute("data-pos-ae")); saveDraft(); renderJogo(); }));
+      container.querySelectorAll("[data-pos-vontade]").forEach((b) => b.addEventListener("click", () => { sess.vontadeJogos = Number(b.getAttribute("data-pos-vontade")); saveDraft(); renderJogo(); }));
+      container.querySelectorAll("[data-nps]").forEach((b) => b.addEventListener("click", () => {
+        sess.nps = Number(b.getAttribute("data-nps"));
+        const fb = document.getElementById("post-feedback-text");
+        if (fb) sess.feedback = fb.value;
+        saveDraft();
+        renderJogo();
+      }));
       const fbEl = document.getElementById("post-feedback-text");
-      if (fbEl) {
-        fbEl.addEventListener("input", () => { sess.feedback = fbEl.value.slice(0, 460); saveDraft(); });
-      }
-      document.getElementById("btn-ver-wrapped").addEventListener("click", finalizeDia30AndSubmit);
+      if (fbEl) fbEl.addEventListener("input", () => { sess.feedback = fbEl.value.slice(0, 460); saveDraft(); });
+      document.getElementById("btn-ver-wrapped").addEventListener("click", finalizeBairroAndSubmit);
       return;
     }
 
-    // 4. WRAPPED FINAL DO DIA 30
+    // 4. WRAPPED FINAL COM MINIATURA DO BAIRRO CONSTRUÍDO
     if (sess.step === "wrapped" && sess.finalRecord) {
       const rec = sess.finalRecord;
       const archetype = rec.perfilEconomico;
-      const storySummary = describeArchetype(archetype, sess);
+      const storySummary = describeBairroArchetype(archetype, sess);
       const syncMsg = {
-        synced: "Registrado com sucesso na nuvem do projeto.",
-        sending: "Enviando seu retorno...",
-        error: "Salvo no seu aparelho (use 'Copiar recibo' se precisar enviar à equipe).",
+        synced: "Seu bairro e feedback chegaram para a equipe!",
+        sending: "Enviando retorno...",
+        error: "Salvo no seu aparelho (copie o recibo se precisar enviar).",
         local: "Salvo localmente neste navegador."
       }[sess.syncStatus] || "Salvo localmente.";
 
       const shareUrl = window.location.origin + window.location.pathname + "?perfil=jogador&ref=wrapped";
       const waMsg = encodeURIComponent(
-        `Joguei "Dia 30" no EthosPlay e fechei o mês como "${archetype}"! Testa como você se sairia em 3 min: ${shareUrl}`
+        `Construí um "${archetype}" (Ar ${sess.ar}%, Bem-Estar ${sess.bemEstar}%) jogando "Bairro Vivo" no EthosPlay! Tenta montar o seu em 2 min: ${shareUrl}`
       );
 
       container.innerHTML = `
-        <div class="max-w-xl mx-auto space-y-5">
-          <div class="card-editorial rounded-3xl overflow-hidden">
-            <div class="bg-ink text-paper p-6 sm:p-8 relative">
-              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                <span class="text-[11px] font-bold uppercase tracking-widest text-ocre">Seu Resumo • Dia 30</span>
-                <span class="text-[11px] font-mono text-paper/70">${escapeHtml(rec.codigo)}</span>
-              </div>
-              <h2 class="font-display text-3xl sm:text-4xl font-bold text-paper mb-2">${escapeHtml(archetype)}</h2>
-              <p class="text-sm text-paper/85 leading-relaxed">${escapeHtml(storySummary)}</p>
+        <div class="max-w-xl mx-auto card-editorial rounded-3xl overflow-hidden">
+          <div class="bg-ink text-paper p-6 sm:p-7">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <span class="text-[11px] font-bold uppercase tracking-widest text-ocre">Cartão Final • Bairro Vivo</span>
+              <span class="text-[11px] font-mono text-paper/70">${escapeHtml(rec.codigo)}</span>
+            </div>
+            <h2 class="font-display text-3xl font-bold text-paper mb-2">${escapeHtml(archetype)}</h2>
+            <p class="text-sm text-paper/85 leading-relaxed">${escapeHtml(storySummary)}</p>
+          </div>
+
+          <div class="p-5 sm:p-7 space-y-5">
+            <div>
+              <div class="text-xs font-bold text-ink mb-2">O bairro que você deixou de pé:</div>
+              ${renderBoardGridHtml(sess.grid, false, null, null, null)}
             </div>
 
-            <div class="p-5 sm:p-7 space-y-5">
-              ${renderMetersHtml(sess)}
+            <div class="grid grid-cols-4 gap-2 text-center text-xs">
+              <div class="p-2.5 rounded-xl bg-sand/60 border border-ink/10"><div class="text-[10px] text-muted">Caixa</div><div class="font-bold text-ink">${formatBRL(sess.caixa)}</div></div>
+              <div class="p-2.5 rounded-xl bg-sand/60 border border-ink/10"><div class="text-[10px] text-muted">Ar Puro</div><div class="font-bold text-forest">${sess.ar}%</div></div>
+              <div class="p-2.5 rounded-xl bg-sand/60 border border-ink/10"><div class="text-[10px] text-muted">Bem-Estar</div><div class="font-bold text-ink">${sess.bemEstar}%</div></div>
+              <div class="p-2.5 rounded-xl bg-sand/60 border border-ink/10"><div class="text-[10px] text-muted">Comunidade</div><div class="font-bold text-plum">${sess.comunidade}%</div></div>
+            </div>
 
-              <div class="p-3 rounded-2xl bg-sand/70 border border-ink/10 text-xs text-muted flex flex-wrap items-center justify-between gap-2">
-                <span>${escapeHtml(syncMsg)}</span>
-                <span class="font-mono text-[11px]">Tempo médio: ${rec.tempoMedioS}s/cena</span>
-              </div>
+            <div class="p-3 rounded-2xl bg-sand/70 border border-ink/10 text-xs text-muted flex flex-wrap items-center justify-between gap-2">
+              <span>${escapeHtml(syncMsg)}</span>
+              <span class="font-mono text-[11px]">${rec.tempoMedioS}s/turno</span>
+            </div>
 
-              <div class="grid sm:grid-cols-2 gap-2.5">
-                <a href="https://wa.me/?text=${waMsg}" target="_blank" rel="noopener noreferrer"
-                  class="inline-flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-forest hover:bg-forest/90 text-paper font-bold text-sm btn-tactile">
-                  ${ICONS.share} <span>Compartilhar meu resultado</span>
-                </a>
-                <button id="btn-goto-hub-final" type="button"
-                  class="inline-flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-terracotta hover:bg-terracotta/90 text-paper font-bold text-sm btn-tactile cursor-pointer">
-                  ${ICONS.spark} <span>Conhecer Jogos &amp; Estúdios</span>
-                </button>
-              </div>
+            <div class="grid sm:grid-cols-2 gap-2.5">
+              <a href="https://wa.me/?text=${waMsg}" target="_blank" rel="noopener noreferrer"
+                class="inline-flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-forest hover:bg-forest/90 text-paper font-bold text-sm btn-tactile">
+                ${ICONS.share} <span>Compartilhar meu Bairro</span>
+              </a>
+              <button id="btn-goto-hub-final" type="button"
+                class="inline-flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-terracotta hover:bg-terracotta/90 text-paper font-bold text-sm btn-tactile cursor-pointer">
+                ${ICONS.spark} <span>Explorar Estúdios</span>
+              </button>
+            </div>
 
-              <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-ink/10 text-xs">
-                <button id="btn-play-again" type="button" class="font-semibold text-ink hover:text-terracotta underline cursor-pointer">
-                  Jogar de novo com outras escolhas
-                </button>
-                <button id="btn-copy-receipt" type="button" class="inline-flex items-center gap-1 text-muted hover:text-ink underline cursor-pointer">
-                  ${ICONS.copy} <span>Copiar recibo</span>
-                </button>
-              </div>
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-ink/10 text-xs">
+              <button id="btn-play-again" type="button" class="font-semibold text-ink hover:text-terracotta underline cursor-pointer">
+                Construir outro bairro
+              </button>
+              <button id="btn-copy-receipt" type="button" class="inline-flex items-center gap-1 text-muted hover:text-ink underline cursor-pointer">
+                ${ICONS.copy} <span>Copiar recibo</span>
+              </button>
             </div>
           </div>
         </div>
@@ -1369,11 +1288,16 @@
 
       document.getElementById("btn-goto-hub-final").addEventListener("click", () => switchTab("hub", true));
       document.getElementById("btn-play-again").addEventListener("click", () => {
-        state.activeSession = createEmptySession(deepPerfil);
+        state.activeSession = createEmptyBairroSession(deepPerfil);
         renderJogo();
       });
       document.getElementById("btn-copy-receipt").addEventListener("click", async () => {
-        const text = buildReceiptText(rec);
+        const text = [
+          "=== RECIBO ETHOSPLAY • BAIRRO VIVO ===",
+          "Código: " + rec.codigo + " | Arquétipo: " + rec.perfilEconomico,
+          "Nota: " + rec.nps + "/10",
+          "<<<ETHOS-RECIBO:" + encodeBase64Utf8(JSON.stringify(rec)) + ">>>"
+        ].join("\n");
         try {
           await navigator.clipboard.writeText(text);
           showToast("Recibo copiado!", "success");
@@ -1385,8 +1309,19 @@
   }
 
   // --------------------------------------------------------------------------
-  // 10. CAMADA 2: VITRINE HUMANA DE JOGOS, MANIFESTOS & COMUNIDADE
+  // 10. CAMADA 2: VITRINE HUMANA DE JOGOS, MANIFESTOS & PONTE MEDIADA
   // --------------------------------------------------------------------------
+  function openBridgeModal(defaultProjectId) {
+    const select = document.getElementById("bridge-projeto");
+    select.innerHTML = DATA.SHOWCASE_PROJECTS.map((p) =>
+      `<option value="${escapeHtml(p.titulo)} (${escapeHtml(p.estudio.nome)})" ${p.id === defaultProjectId ? "selected" : ""}>${escapeHtml(p.titulo)} — ${escapeHtml(p.estudio.nome)}</option>`
+    ).join("") + `<option value="Geral / Qualquer estúdio alinhado">Qualquer estúdio alinhado à minha tese</option>`;
+
+    document.getElementById("form-bridge").classList.remove("hidden");
+    document.getElementById("bridge-success-box").classList.add("hidden");
+    document.getElementById("modal-bridge").classList.remove("hidden");
+  }
+
   function openProjectStoryModal(projectId) {
     const proj = DATA.SHOWCASE_PROJECTS.find((p) => p.id === projectId);
     if (!proj) return;
@@ -1426,7 +1361,6 @@
           </div>
         </div>
 
-        <!-- Manifesto do Estúdio: Conceito, Valores & Meio Ambiente -->
         <div class="p-5 rounded-2xl bg-white border border-ink/15 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <h3 class="font-display text-lg font-bold text-ink">Manifesto do ${escapeHtml(proj.estudio.nome)}</h3>
@@ -1436,7 +1370,7 @@
             "${escapeHtml(proj.estudio.manifesto)}"
           </blockquote>
           <div>
-            <div class="text-xs font-bold text-ink mb-1.5">O que o estúdio defende na prática:</div>
+            <div class="text-xs font-bold text-ink mb-1.5">Valores que o estúdio defende:</div>
             <ul class="space-y-1 text-xs text-muted">
               ${proj.estudio.valores.map((v) => `<li class="flex items-start gap-2"><span class="text-forest font-bold">•</span><span>${escapeHtml(v)}</span></li>`).join("")}
             </ul>
@@ -1448,7 +1382,6 @@
           <p class="text-xs text-muted"><strong>Cultura da equipe:</strong> ${escapeHtml(proj.estudio.culturaEquipe)}</p>
         </div>
 
-        <!-- Barra de Apoio Humanizada -->
         <div class="p-4 rounded-2xl bg-sand/70 border border-ink/10">
           <div class="flex flex-wrap items-center justify-between gap-2 text-xs mb-2">
             <span class="font-bold text-ink">Fôlego para completar esta produção</span>
@@ -1457,22 +1390,18 @@
           <div class="w-full h-2.5 bg-ink/10 rounded-full overflow-hidden mb-2">
             <div class="h-full bg-forest rounded-full transition-all duration-300" style="width:${pct}%"></div>
           </div>
-          <p class="text-[11px] text-muted">Combina editais culturais abertos com apoio direto de parceiros — mantendo o estúdio 100% dono da obra.</p>
+          <p class="text-[11px] text-muted">Combina editais culturais abertos com apoio direto mediado pelo EthosPlay — mantendo o estúdio 100% dono da obra.</p>
         </div>
 
         <div class="flex flex-wrap gap-2.5">
           ${proj.isLive ? `
-            <button id="btn-story-play-dia30" type="button" class="flex-1 py-3 px-4 rounded-2xl bg-terracotta text-paper font-bold text-sm btn-tactile cursor-pointer">
-              Jogar "Dia 30" agora
+            <button id="btn-story-play-piloto" type="button" class="flex-1 py-3 px-4 rounded-2xl bg-terracotta text-paper font-bold text-sm btn-tactile cursor-pointer">
+              Jogar Bairro Vivo agora
             </button>
-            <button id="btn-story-apoiar" type="button" class="flex-1 py-3 px-4 rounded-2xl bg-forest text-paper font-bold text-sm btn-tactile cursor-pointer">
-              Apoiar ou Mentorar
-            </button>
-          ` : `
-            <button id="btn-story-apoiar-geral" type="button" class="flex-1 py-3 px-4 rounded-2xl bg-ink text-paper font-bold text-sm btn-tactile cursor-pointer">
-              Demonstrar interesse em apoiar estúdios assim
-            </button>
-          `}
+          ` : ""}
+          <button id="btn-story-connect-bridge" type="button" class="flex-1 inline-flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-forest text-paper font-bold text-sm btn-tactile cursor-pointer">
+            ${ICONS.bridge} <span>Conectar com este Estúdio via EthosPlay</span>
+          </button>
         </div>
       </div>
     `;
@@ -1482,56 +1411,70 @@
       document.getElementById("modal-project-story").classList.add("hidden");
     });
 
-    const playBtn = document.getElementById("btn-story-play-dia30");
+    const playBtn = document.getElementById("btn-story-play-piloto");
     if (playBtn) {
       playBtn.addEventListener("click", () => {
         document.getElementById("modal-project-story").classList.add("hidden");
         switchTab("jogo", true);
       });
     }
-    const apBtn = document.getElementById("btn-story-apoiar") || document.getElementById("btn-story-apoiar-geral");
-    if (apBtn) {
-      apBtn.addEventListener("click", () => {
-        document.getElementById("modal-project-story").classList.add("hidden");
-        document.getElementById("modal-aporte").classList.remove("hidden");
-      });
-    }
+    document.getElementById("btn-story-connect-bridge").addEventListener("click", () => {
+      document.getElementById("modal-project-story").classList.add("hidden");
+      openBridgeModal(proj.id);
+    });
   }
 
   function renderHub() {
     const container = document.getElementById("view-hub");
     const pulse = resolveHumanCommunityPulse();
     const localCuradorias = state.hubEvents.filter((h) => h.origem === "REAL" && h.subtipo === "curadoria");
-    const vibes = ["Todos", "Cotidiano & Escolhas", "Natureza & Clima", "Saúde Mental", "Cidade & Trabalho"];
-
+    const vibes = ["Todos", "Cidade & Clima", "Natureza & Clima", "Saúde Mental", "Cidade & Trabalho"];
     const filtered = DATA.SHOWCASE_PROJECTS.filter((p) => state.hubFilterVibe === "Todos" || p.vibe === state.hubFilterVibe);
 
     container.innerHTML = `
       <div class="space-y-10">
-        <!-- Hero Editorial Calmo e Humano -->
+        <!-- Hero de Entrada (Vitrine primeiro, com CTA grande para jogar Bairro Vivo) -->
         <section class="card-editorial rounded-3xl p-6 sm:p-8 bg-gradient-to-br from-white via-paper to-sand/70">
-          <div class="max-w-3xl">
-            <span class="text-[11px] font-bold uppercase tracking-widest text-terracotta">Vitrine de Jogos &amp; Estúdios</span>
-            <h1 class="font-display text-2xl sm:text-4xl font-bold text-ink mt-1.5 mb-3 leading-tight">
-              Jogos feitos para serem divertidos primeiro — e transformadores por natureza.
-            </h1>
-            <p class="text-sm sm:text-base text-muted leading-relaxed mb-5">
-              Aqui cada estúdio apresenta o mundo do seu jogo, o que defende e como cuida das pessoas e do meio ambiente. Sem jargões corporativos na vitrine — só histórias que valem ser jogadas e apoiadas.
-            </p>
+          <div class="grid lg:grid-cols-12 gap-6 items-center">
+            <div class="lg:col-span-7">
+              <span class="text-[11px] font-bold uppercase tracking-widest text-terracotta">Vitrine de Jogos &amp; Estúdios Independentes</span>
+              <h1 class="font-display text-2xl sm:text-4xl font-bold text-ink mt-1.5 mb-3 leading-tight">
+                Jogos divertidos primeiro — e transformadores pela própria essência.
+              </h1>
+              <p class="text-sm sm:text-base text-muted leading-relaxed mb-5">
+                Descubra os conceitos dos jogos, os valores de cada estúdio e como eles cuidam das pessoas e do meio ambiente. Quer testar nossa visão na prática ou apoiar um estúdio? Escolha abaixo:
+              </p>
+              <div class="flex flex-wrap gap-3">
+                <button id="btn-hero-play-bairro" type="button" class="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-terracotta hover:bg-terracotta/90 text-paper font-bold text-sm btn-tactile cursor-pointer">
+                  ${ICONS.spark} <span>Jogar Piloto: Bairro Vivo</span>
+                </button>
+                <button id="btn-hero-open-bridge" type="button" class="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-forest hover:bg-forest/90 text-paper font-bold text-sm btn-tactile cursor-pointer">
+                  ${ICONS.bridge} <span>Sou Investidor — Conectar com Estúdio</span>
+                </button>
+              </div>
+            </div>
 
-            <!-- Pulso Humano da Comunidade -->
-            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-              <div class="p-3.5 rounded-2xl bg-white border border-ink/10">
-                <div class="text-[11px] text-muted">Pessoas que jogaram o Dia 30</div>
-                <div class="font-display text-2xl font-bold text-ink mt-0.5">${pulse.jogadores}</div>
+            <!-- Pulso da Comunidade + Prévia Visual do Piloto -->
+            <div class="lg:col-span-5 space-y-3">
+              <div class="rounded-2xl overflow-hidden border border-ink/10 bg-sand relative aspect-video shadow-xs">
+                <img src="./cover-bairro-vivo.png" alt="Capa Bairro Vivo" class="w-full h-full object-cover" />
+                <span class="absolute bottom-2.5 left-2.5 px-2.5 py-1 rounded-full bg-paper/95 text-ink text-[11px] font-bold">
+                  Piloto Jogável: Bairro Vivo (4x4)
+                </span>
               </div>
-              <div class="p-3.5 rounded-2xl bg-white border border-ink/10">
-                <div class="text-[11px] text-muted">Chegaram até o final do mês</div>
-                <div class="font-display text-2xl font-bold text-forest mt-0.5">${pulse.conclusaoPct}%</div>
-              </div>
-              <div class="p-3.5 rounded-2xl bg-white border border-ink/10 col-span-2 sm:col-span-1">
-                <div class="text-[11px] text-muted">Aprovação da comunidade</div>
-                <div class="font-display text-2xl font-bold text-terracotta mt-0.5">${pulse.aprovacaoPositivaPct === null ? "Em coleta" : pulse.aprovacaoPositivaPct + "%"}</div>
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="p-2.5 rounded-2xl bg-white border border-ink/10">
+                  <div class="text-[10px] text-muted">Jogadores</div>
+                  <div class="font-display text-lg font-bold text-ink">${pulse.jogadores}</div>
+                </div>
+                <div class="p-2.5 rounded-2xl bg-white border border-ink/10">
+                  <div class="text-[10px] text-muted">Conclusão</div>
+                  <div class="font-display text-lg font-bold text-forest">${pulse.conclusaoPct}%</div>
+                </div>
+                <div class="p-2.5 rounded-2xl bg-white border border-ink/10">
+                  <div class="text-[10px] text-muted">Aprovação</div>
+                  <div class="font-display text-lg font-bold text-terracotta">${pulse.aprovacaoPositivaPct === null ? "Ativa" : pulse.aprovacaoPositivaPct + "%"}</div>
+                </div>
               </div>
             </div>
           </div>
@@ -1539,10 +1482,8 @@
 
         ${state.hubFocusCuradoria ? `
           <div class="p-4 rounded-2xl bg-forest/10 border border-forest/25 flex flex-wrap items-center justify-between gap-3 text-xs text-ink">
-            <span><strong>Espaço para Estúdios:</strong> Role até o formulário abaixo para inscrever o conceito e os valores do seu jogo, ou jogue o "Dia 30" para sentir nossa pegada.</span>
-            <button id="btn-dev-try-game" type="button" class="px-3.5 py-2 rounded-xl bg-forest text-paper font-semibold cursor-pointer">
-              Jogar Dia 30
-            </button>
+            <span><strong>Espaço para Estúdios:</strong> Role abaixo para cadastrar o conceito, o manifesto e o contato privado do responsável legal do seu estúdio.</span>
+            <button id="btn-dev-try-game" type="button" class="px-3.5 py-2 rounded-xl bg-forest text-paper font-semibold cursor-pointer">Jogar Bairro Vivo</button>
           </div>
         ` : ""}
 
@@ -1550,8 +1491,8 @@
         <section class="space-y-5">
           <div class="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <h2 class="font-display text-2xl font-bold text-ink">Histórias &amp; Estúdios em Destaque</h2>
-              <p class="text-xs text-muted mt-0.5">Clique em qualquer jogo para ler o conceito completo e o manifesto ambiental/social do estúdio.</p>
+              <h2 class="font-display text-2xl font-bold text-ink">Jogos &amp; Manifestos dos Estúdios</h2>
+              <p class="text-xs text-muted mt-0.5">Explore o conceito de cada obra, o que cada estúdio defende e solicite contato mediado pelo EthosPlay.</p>
             </div>
             <div class="flex flex-wrap gap-1.5">
               ${vibes.map((v) => `
@@ -1580,26 +1521,28 @@
                     </div>
                   </div>
                   <div class="p-5 sm:p-6">
-                    <div class="text-xs font-semibold text-forest mb-1">
-                      ${escapeHtml(proj.estudio.nome)} • ${escapeHtml(proj.estudio.cidade)}
-                    </div>
+                    <div class="text-xs font-semibold text-forest mb-1">${escapeHtml(proj.estudio.nome)} • ${escapeHtml(proj.estudio.cidade)}</div>
                     <h3 class="font-display text-xl sm:text-2xl font-bold text-ink mb-2">${escapeHtml(proj.titulo)}</h3>
                     <p class="text-sm text-muted leading-relaxed mb-3">${escapeHtml(proj.gancho)}</p>
                     <div class="p-3 rounded-2xl bg-sand/60 border border-ink/8 text-xs text-ink/90">
-                      <span class="inline-flex items-center gap-1 font-bold text-forest mb-0.5">${ICONS.leaf} <span>Postura do estúdio:</span></span>
-                      <p class="text-muted line-clamp-2">${escapeHtml(proj.estudio.meioAmbiente)}</p>
+                      <span class="inline-flex items-center gap-1 font-bold text-forest mb-0.5">${ICONS.leaf} <span>Valores &amp; Meio Ambiente:</span></span>
+                      <p class="text-muted">${escapeHtml(proj.estudio.meioAmbiente)}</p>
                     </div>
                   </div>
                 </div>
                 <div class="px-5 sm:px-6 pb-5 flex flex-wrap gap-2">
                   <button type="button" data-open-story="${escapeHtml(proj.id)}"
-                    class="flex-1 py-2.5 px-4 rounded-xl bg-ink hover:bg-ink/90 text-paper text-xs sm:text-sm font-semibold transition cursor-pointer">
-                    Ler História &amp; Manifesto
+                    class="flex-1 py-2.5 px-3.5 rounded-xl bg-ink hover:bg-ink/90 text-paper text-xs sm:text-sm font-semibold transition cursor-pointer">
+                    História &amp; Manifesto
+                  </button>
+                  <button type="button" data-open-bridge="${escapeHtml(proj.id)}"
+                    class="inline-flex items-center justify-center gap-1.5 py-2.5 px-3.5 rounded-xl bg-forest/12 hover:bg-forest/20 text-forest border border-forest/25 text-xs sm:text-sm font-bold transition cursor-pointer">
+                    ${ICONS.bridge} <span>Conectar</span>
                   </button>
                   ${proj.isLive ? `
-                    <button type="button" id="btn-card-play-dia30"
-                      class="py-2.5 px-4 rounded-xl bg-terracotta hover:bg-terracotta/90 text-paper text-xs sm:text-sm font-semibold btn-tactile cursor-pointer">
-                      Jogar Agora
+                    <button type="button" id="btn-card-play-bairro"
+                      class="py-2.5 px-3.5 rounded-xl bg-terracotta hover:bg-terracotta/90 text-paper text-xs sm:text-sm font-semibold btn-tactile cursor-pointer">
+                      Jogar
                     </button>
                   ` : ""}
                 </div>
@@ -1608,74 +1551,105 @@
           </div>
         </section>
 
-        <!-- Inscrição de Estúdios (Conceito, Valores & Impacto) -->
+        <!-- Inscrição de Estúdios (Conceito + Valores + Contato Privado do Responsável Legal) -->
         <section id="hub-curadoria-section" class="card-editorial rounded-3xl p-6 sm:p-8">
           <div class="max-w-2xl mb-5">
             <span class="text-[11px] font-bold uppercase tracking-widest text-forest">Para Estúdios &amp; Coletivos</span>
-            <h2 class="font-display text-2xl font-bold text-ink mt-1">Tem um jogo com alma nascendo aí?</h2>
+            <h2 class="font-display text-2xl font-bold text-ink mt-1">Cadastre seu jogo e abra ponte com apoiadores</h2>
             <p class="text-xs sm:text-sm text-muted mt-1 leading-relaxed">
-              Conte o conceito do seu jogo, os valores que seu estúdio defende e como vocês se posicionam em relação às pessoas e ao meio ambiente.
+              Apresente o conceito e os valores do seu estúdio. Os dados do responsável legal abaixo ficam protegidos em sigilo para que o EthosPlay possa mediar contatos com investidores interessados.
             </p>
           </div>
 
-          <form id="form-curadoria" class="grid sm:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs font-bold text-ink mb-1" for="cur-estudio">Nome do Estúdio ou Coletivo</label>
-              <input id="cur-estudio" type="text" maxlength="60" required placeholder="Ex.: Estúdio Semente"
-                class="w-full px-3.5 py-2.5 bg-paper/50 border border-ink/15 rounded-xl text-sm" />
+          <form id="form-curadoria" class="space-y-5">
+            <div class="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-ink mb-1" for="cur-estudio">Nome do Estúdio ou Coletivo</label>
+                <input id="cur-estudio" type="text" maxlength="60" required placeholder="Ex.: Estúdio Semente"
+                  class="w-full px-3.5 py-2.5 bg-paper/50 border border-ink/15 rounded-xl text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-ink mb-1" for="cur-titulo">Nome do Jogo</label>
+                <input id="cur-titulo" type="text" maxlength="60" required placeholder="Ex.: Rio Abaixo"
+                  class="w-full px-3.5 py-2.5 bg-paper/50 border border-ink/15 rounded-xl text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-ink mb-1" for="cur-tema">Tema / Atmosfera</label>
+                <select id="cur-tema" class="w-full px-3.5 py-2.5 bg-white border border-ink/15 rounded-xl text-sm">
+                  <option value="Natureza & Clima">Natureza &amp; Clima</option>
+                  <option value="Cidade & Clima">Cidade &amp; Clima</option>
+                  <option value="Saúde Mental">Saúde Mental</option>
+                  <option value="Cidade & Trabalho">Cidade &amp; Trabalho</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-ink mb-1" for="cur-gargalo">O que mais trava seu projeto hoje?</label>
+                <select id="cur-gargalo" required class="w-full px-3.5 py-2.5 bg-white border border-ink/15 rounded-xl text-sm">
+                  ${DATA.CURADORIA_DESAFIOS.map((g) => `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join("")}
+                </select>
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-bold text-ink mb-1" for="cur-conceito">Qual é a ideia do jogo e por que dá vontade de jogar?</label>
+                <input id="cur-conceito" type="text" maxlength="140" required placeholder="Ex.: Você gerencia uma rádio pirata num bairro alagado conectando vizinhos"
+                  class="w-full px-3.5 py-2.5 bg-paper/50 border border-ink/15 rounded-xl text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-ink mb-1" for="cur-valores">Valores do estúdio &amp; postura ambiental</label>
+                <input id="cur-valores" type="text" maxlength="140" required placeholder="Ex.: Zero crunch, código leve e apoio a hortas urbanas"
+                  class="w-full px-3.5 py-2.5 bg-paper/50 border border-ink/15 rounded-xl text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-ink mb-1" for="cur-estagio">Em que pé está o desenvolvimento?</label>
+                <input id="cur-estagio" type="text" maxlength="140" required placeholder="Ex.: Protótipo jogável em Godot com 3 pessoas na equipe"
+                  class="w-full px-3.5 py-2.5 bg-paper/50 border border-ink/15 rounded-xl text-sm" />
+              </div>
             </div>
-            <div>
-              <label class="block text-xs font-bold text-ink mb-1" for="cur-titulo">Nome do Jogo</label>
-              <input id="cur-titulo" type="text" maxlength="60" required placeholder="Ex.: Rio Abaixo"
-                class="w-full px-3.5 py-2.5 bg-paper/50 border border-ink/15 rounded-xl text-sm" />
+
+            <!-- Bloco Privado para Mediação EthosPlay -->
+            <div class="p-4 sm:p-5 rounded-2xl bg-sand/65 border border-ink/15 space-y-3">
+              <div class="flex items-center gap-2 text-xs font-bold text-forest">
+                ${ICONS.shield} <span>Contato Privado do Responsável Legal (nunca exibido publicamente)</span>
+              </div>
+              <div class="grid sm:grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-[11px] font-bold text-ink mb-1" for="cur-resp-nome">Responsável Legal</label>
+                  <input id="cur-resp-nome" type="text" maxlength="80" required placeholder="Nome completo"
+                    class="w-full px-3 py-2 bg-white border border-ink/15 rounded-xl text-xs" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-ink mb-1" for="cur-resp-email">E-mail Corporativo</label>
+                  <input id="cur-resp-email" type="email" maxlength="120" required placeholder="contato@estudio.com.br"
+                    class="w-full px-3 py-2 bg-white border border-ink/15 rounded-xl text-xs" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-ink mb-1" for="cur-resp-tel">Telefone / WhatsApp</label>
+                  <input id="cur-resp-tel" type="tel" maxlength="30" required placeholder="(11) 99999-9999"
+                    class="w-full px-3 py-2 bg-white border border-ink/15 rounded-xl text-xs" />
+                </div>
+              </div>
+              <label class="flex items-start gap-2 cursor-pointer">
+                <input id="cur-lgpd" type="checkbox" required class="mt-0.5 w-4 h-4 accent-forest" />
+                <span class="text-[11px] text-muted leading-relaxed">
+                  Autorizo o EthosPlay a manter estes dados de contato em sigilo para mediar conexões com investidores-anjo e mentores interessados neste projeto (LGPD).
+                </span>
+              </label>
             </div>
-            <div>
-              <label class="block text-xs font-bold text-ink mb-1" for="cur-tema">Tema / Atmosfera</label>
-              <select id="cur-tema" class="w-full px-3.5 py-2.5 bg-white border border-ink/15 rounded-xl text-sm">
-                <option value="Natureza & Clima">Natureza &amp; Clima</option>
-                <option value="Cotidiano & Escolhas">Cotidiano &amp; Escolhas</option>
-                <option value="Saúde Mental">Saúde Mental</option>
-                <option value="Cidade & Trabalho">Cidade &amp; Trabalho</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-ink mb-1" for="cur-gargalo">O que mais trava seu projeto hoje?</label>
-              <select id="cur-gargalo" required class="w-full px-3.5 py-2.5 bg-white border border-ink/15 rounded-xl text-sm">
-                ${DATA.CURADORIA_DESAFIOS.map((g) => `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join("")}
-              </select>
-            </div>
-            <div class="sm:col-span-2">
-              <label class="block text-xs font-bold text-ink mb-1" for="cur-conceito">Qual é a ideia do jogo e por que dá vontade de jogar?</label>
-              <input id="cur-conceito" type="text" maxlength="140" required placeholder="Ex.: Você gerencia uma rádio pirata num bairro alagado conectando vizinhos"
-                class="w-full px-3.5 py-2.5 bg-paper/50 border border-ink/15 rounded-xl text-sm" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-ink mb-1" for="cur-valores">Valores do estúdio &amp; postura ambiental</label>
-              <input id="cur-valores" type="text" maxlength="140" required placeholder="Ex.: Zero crunch, código leve e apoio a hortas urbanas"
-                class="w-full px-3.5 py-2.5 bg-paper/50 border border-ink/15 rounded-xl text-sm" />
-            </div>
-            <div>
-              <label class="block text-xs font-bold text-ink mb-1" for="cur-estagio">Em que pé está o desenvolvimento?</label>
-              <input id="cur-estagio" type="text" maxlength="140" required placeholder="Ex.: Protótipo jogável em Godot com 3 pessoas na equipe"
-                class="w-full px-3.5 py-2.5 bg-paper/50 border border-ink/15 rounded-xl text-sm" />
-            </div>
-            <div class="sm:col-span-2">
-              <button type="submit" class="px-6 py-3 rounded-2xl bg-forest hover:bg-forest/90 text-paper font-bold text-sm btn-tactile cursor-pointer">
-                Enviar Conceito do Estúdio
-              </button>
-            </div>
+
+            <button type="submit" class="px-6 py-3 rounded-2xl bg-forest hover:bg-forest/90 text-paper font-bold text-sm btn-tactile cursor-pointer">
+              Cadastrar Estúdio &amp; Conceito
+            </button>
           </form>
 
           ${localCuradorias.length > 0 ? `
             <div class="mt-6 pt-5 border-t border-ink/10 space-y-2.5">
-              <h3 class="text-xs font-bold uppercase tracking-wider text-muted">Estúdios enviados por aqui</h3>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-muted">Conceitos enviados neste navegador (sem dados pessoais)</h3>
               ${localCuradorias.map((c) => `
                 <div class="p-3.5 rounded-2xl bg-sand/50 border border-ink/10 text-xs flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <strong class="text-ink">${escapeHtml(c.titulo)}</strong> — ${escapeHtml(c.perfil)} (${escapeHtml(c.modalidade)})
                     <div class="text-muted mt-0.5">${escapeHtml(c.detalhe)}</div>
                   </div>
-                  <span class="px-2.5 py-0.5 rounded-full bg-ocre/20 text-ink font-semibold text-[10px]">Recebido pela curadoria</span>
+                  <span class="px-2.5 py-0.5 rounded-full bg-ocre/20 text-ink font-semibold text-[10px]">Em curadoria</span>
                 </div>
               `).join("")}
             </div>
@@ -1687,9 +1661,8 @@
           <div>
             <span class="text-[11px] font-bold uppercase tracking-widest text-terracotta">Comunidade Criadora</span>
             <h2 class="font-display text-2xl font-bold text-ink mt-0.5">Quem constrói esses mundos</h2>
-            <p class="text-xs text-muted mt-0.5">Perfis de criadores independentes alinhados com impacto humano e ambiental.</p>
+            <p class="text-xs text-muted mt-0.5">Criadores independentes alinhados com impacto humano e ambiental.</p>
           </div>
-
           <div class="grid sm:grid-cols-2 gap-4">
             ${DATA.CREATORS_COMMUNITY.map((c) => `
               <div class="card-editorial rounded-3xl p-5 flex flex-col justify-between">
@@ -1720,21 +1693,23 @@
       </div>
     `;
 
+    document.getElementById("btn-hero-play-bairro").addEventListener("click", () => switchTab("jogo", true));
+    document.getElementById("btn-hero-open-bridge").addEventListener("click", () => openBridgeModal("proj_bairro_vivo"));
+
     const btnDevPlay = document.getElementById("btn-dev-try-game");
     if (btnDevPlay) btnDevPlay.addEventListener("click", () => switchTab("jogo", true));
 
-    const btnCardPlay = document.getElementById("btn-card-play-dia30");
+    const btnCardPlay = document.getElementById("btn-card-play-bairro");
     if (btnCardPlay) btnCardPlay.addEventListener("click", () => switchTab("jogo", true));
 
     container.querySelectorAll("[data-filter-vibe]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        state.hubFilterVibe = btn.getAttribute("data-filter-vibe");
-        renderHub();
-      });
+      btn.addEventListener("click", () => { state.hubFilterVibe = btn.getAttribute("data-filter-vibe"); renderHub(); });
     });
-
     container.querySelectorAll("[data-open-story]").forEach((btn) => {
       btn.addEventListener("click", () => openProjectStoryModal(btn.getAttribute("data-open-story")));
+    });
+    container.querySelectorAll("[data-open-bridge]").forEach((btn) => {
+      btn.addEventListener("click", () => openBridgeModal(btn.getAttribute("data-open-bridge")));
     });
 
     document.getElementById("form-curadoria").addEventListener("submit", (e) => {
@@ -1747,7 +1722,13 @@
       const valores = document.getElementById("cur-valores").value.trim().slice(0, 140);
       const estagio = document.getElementById("cur-estagio").value.trim().slice(0, 140);
 
-      const ev = {
+      // Dados privados enviados apenas para a aba Ponte_Contatos do Sheets (nunca salvos/exibidos na lista pública)
+      const respNome = document.getElementById("cur-resp-nome").value.trim().slice(0, 80);
+      const respEmail = document.getElementById("cur-resp-email").value.trim().slice(0, 120);
+      const respTel = document.getElementById("cur-resp-tel").value.trim().slice(0, 30);
+      const lgpdAceito = document.getElementById("cur-lgpd").checked;
+
+      const hubEv = {
         eventId: generateId("hub"),
         timestamp: new Date().toISOString(),
         subtipo: "curadoria",
@@ -1759,11 +1740,29 @@
         detalhe: `Jogo: ${titulo} | Desafio: ${gargalo} | Ideia: ${conceito} | Valores: ${valores} | Estágio: ${estagio}`.slice(0, 300),
         origem: "REAL"
       };
-      state.hubEvents.push(ev);
+      state.hubEvents.push(hubEv);
+      state.bridgeLocalCount += 1;
       saveLocalData();
       invalidateSummaryCache();
-      postToWebhook(Object.assign({ tipo: "hub_event" }, ev));
-      showToast("Conceito e manifesto do estúdio enviados!", "success");
+
+      postToWebhook(Object.assign({ tipo: "hub_event" }, hubEv));
+      postToWebhook({
+        tipo: "bridge_contact",
+        contactId: generateId("ponte"),
+        papel: "estudio",
+        projetoAlvo: `${titulo} (${estudio})`.slice(0, 80),
+        organizacao: estudio,
+        responsavelLegal: respNome,
+        emailCorporativo: respEmail,
+        telefone: respTel,
+        modalidade: tema,
+        valorSimulado: 0,
+        mensagem: `Desafio: ${gargalo} | Conceito: ${conceito} | Valores: ${valores}`.slice(0, 500),
+        lgpdAceito,
+        origem: "REAL"
+      });
+
+      showToast("Estúdio cadastrado! Contato protegido para mediação.", "success");
       renderHub();
     });
 
@@ -1781,7 +1780,7 @@
   }
 
   // --------------------------------------------------------------------------
-  // 11. CAMADA 3: PAINEL DA EQUIPE (#ADMIN — MÉTRICAS IRIS+ & CSV PARA EDITAL)
+  // 11. CAMADA 3: PAINEL DA EQUIPE (#ADMIN — MÉTRICAS IRIS+ & CSV)
   // --------------------------------------------------------------------------
   function renderAdmin() {
     const container = document.getElementById("view-admin");
@@ -1802,45 +1801,22 @@
             <button id="btn-sync-remote" type="button" class="px-3 py-1.5 rounded-xl bg-forest hover:bg-forest/90 text-xs font-semibold cursor-pointer">
               Sincronizar Agora
             </button>
-            ${SHEETS_VIEW_URL ? `
-              <a href="${escapeHtml(SHEETS_VIEW_URL)}" target="_blank" rel="noopener noreferrer"
-                class="px-3 py-1.5 rounded-xl bg-paper/15 hover:bg-paper/25 text-xs font-semibold">
-                Abrir Planilha Oficial
-              </a>
-            ` : ""}
+            ${SHEETS_VIEW_URL ? `<a href="${escapeHtml(SHEETS_VIEW_URL)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-paper/15 hover:bg-paper/25 text-xs font-semibold">Abrir Planilha Oficial</a>` : ""}
           </div>
         </div>
         ${rs && rs.ok ? `
-          <div class="grid grid-cols-2 sm:grid-cols-6 gap-2.5 text-xs">
-            <div class="bg-paper/10 rounded-xl p-2.5">
-              <div class="text-[10px] text-paper/70">Válidos / Total</div>
-              <div class="font-bold text-sm">${rs.nValidosReal} / ${rs.nTotalReal}</div>
-            </div>
-            <div class="bg-paper/10 rounded-xl p-2.5">
-              <div class="text-[10px] text-paper/70">PI4060 (M&amp;C)</div>
-              <div class="font-bold text-ocre text-sm">${rs.pi4060.normChangePct === null ? "—" : rs.pi4060.normChangePct + "%"}</div>
-            </div>
-            <div class="bg-paper/10 rounded-xl p-2.5">
-              <div class="text-[10px] text-paper/70">OI6213</div>
-              <div class="font-bold text-paper text-sm">${rs.oi6213.taxaConclusaoPct}%</div>
-            </div>
-            <div class="bg-paper/10 rounded-xl p-2.5">
-              <div class="text-[10px] text-paper/70">NPS Real</div>
-              <div class="font-bold text-ocre text-sm">${rs.nps.score === null ? "—" : rs.nps.score}</div>
-            </div>
-            <div class="bg-paper/10 rounded-xl p-2.5">
-              <div class="text-[10px] text-paper/70">FP1648 (Apoios)</div>
-              <div class="font-bold text-paper text-sm">${formatBRL(rs.hub.fp1648Capital)}</div>
-            </div>
-            <div class="bg-paper/10 rounded-xl p-2.5">
-              <div class="text-[10px] text-paper/70">PI1985 / Estúdios</div>
-              <div class="font-bold text-sm">${rs.hub.pi1985Talentos} / ${rs.hub.curadoriaCount}</div>
-            </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2 text-xs">
+            <div class="bg-paper/10 rounded-xl p-2.5"><div class="text-[10px] text-paper/70">Válidos / Total</div><div class="font-bold text-sm">${rs.nValidosReal}/${rs.nTotalReal}</div></div>
+            <div class="bg-paper/10 rounded-xl p-2.5"><div class="text-[10px] text-paper/70">PI4060 (M&amp;C)</div><div class="font-bold text-ocre text-sm">${rs.pi4060.normChangePct === null ? "—" : rs.pi4060.normChangePct + "%"}</div></div>
+            <div class="bg-paper/10 rounded-xl p-2.5"><div class="text-[10px] text-paper/70">OI6213</div><div class="font-bold text-sm">${rs.oi6213.taxaConclusaoPct}%</div></div>
+            <div class="bg-paper/10 rounded-xl p-2.5"><div class="text-[10px] text-paper/70">NPS Real</div><div class="font-bold text-ocre text-sm">${rs.nps.score === null ? "—" : rs.nps.score}</div></div>
+            <div class="bg-paper/10 rounded-xl p-2.5"><div class="text-[10px] text-paper/70">FP1648</div><div class="font-bold text-sm">${formatBRL(rs.hub.fp1648Capital)}</div></div>
+            <div class="bg-paper/10 rounded-xl p-2.5"><div class="text-[10px] text-paper/70">PI1985 / Estúdios</div><div class="font-bold text-sm">${rs.hub.pi1985Talentos} / ${rs.hub.curadoriaCount}</div></div>
+            <div class="bg-paper/10 rounded-xl p-2.5"><div class="text-[10px] text-paper/70">Feedback Geral</div><div class="font-bold text-sm">${rs.hub.generalFeedbackCount || 0}</div></div>
+            <div class="bg-paper/10 rounded-xl p-2.5"><div class="text-[10px] text-paper/70">Ponte Contatos</div><div class="font-bold text-ocre text-sm">${rs.hub.bridgeRequestsCount || 0}</div></div>
           </div>
         ` : `
-          <p class="text-xs text-paper/80">
-            ${state.remoteSourceStatus === "loading" ? "Carregando resumo remoto do Google Sheets..." : "Clique em 'Sincronizar Agora' para consultar a planilha oficial."}
-          </p>
+          <p class="text-xs text-paper/80">${state.remoteSourceStatus === "loading" ? "Carregando resumo remoto..." : "Clique em 'Sincronizar Agora' para consultar a planilha."}</p>
         `}
       </div>
     ` : "";
@@ -1855,12 +1831,10 @@
             <h1 class="font-display text-2xl font-bold text-ink">Painel da Equipe (IRIS+ &amp; Exportação)</h1>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <button id="btn-toggle-demo" type="button"
-              class="px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer ${state.adminIncludeDemo ? "bg-ocre/20 border-ocre text-ink" : "bg-forest/15 border-forest/30 text-forest"}">
+            <button id="btn-toggle-demo" type="button" class="px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer ${state.adminIncludeDemo ? "bg-ocre/20 border-ocre text-ink" : "bg-forest/15 border-forest/30 text-forest"}">
               ${state.adminIncludeDemo ? "Modo: REAL + DEMO" : "Apenas Dados REAIS"}
             </button>
-            <button id="btn-toggle-valid" type="button"
-              class="px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer ${state.adminOnlyValid ? "bg-ink text-paper border-ink" : "bg-white border-ink/20 text-muted"}">
+            <button id="btn-toggle-valid" type="button" class="px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer ${state.adminOnlyValid ? "bg-ink text-paper border-ink" : "bg-white border-ink/20 text-muted"}">
               ${state.adminOnlyValid ? "Amostras Válidas (≥10s): ON" : "Incluindo <10s"}
             </button>
             <button id="btn-exit-admin" type="button" class="px-3 py-1.5 rounded-xl bg-sand hover:bg-sand/80 text-xs font-semibold cursor-pointer">
@@ -1875,70 +1849,56 @@
           <div class="card-editorial rounded-2xl p-4">
             <div class="text-xs font-bold text-forest mb-1">PI4060 — Evolução Percebida</div>
             <div class="font-display text-2xl font-bold text-ink">${escapeHtml(normLocalStr)}</div>
-            <p class="text-xs text-muted mt-1">
-              Pré: <strong>${m.pi4060.meanPre}%</strong> → Pós: <strong>${m.pi4060.meanPos}%</strong> (${m.pi4060.deltaPP >= 0 ? "+" : ""}${m.pi4060.deltaPP} p.p.)
-            </p>
+            <p class="text-xs text-muted mt-1">Pré: <strong>${m.pi4060.meanPre}%</strong> → Pós: <strong>${m.pi4060.meanPos}%</strong> (${m.pi4060.deltaPP >= 0 ? "+" : ""}${m.pi4060.deltaPP} p.p.)</p>
           </div>
           <div class="card-editorial rounded-2xl p-4">
             <div class="text-xs font-bold text-terracotta mb-1">OI6213 — Engajamento &amp; Conclusão</div>
             <div class="font-display text-2xl font-bold text-ink">${m.oi6213.taxaConclusaoPct}%</div>
-            <p class="text-xs text-muted mt-1">
-              Concluídos/Iniciados: <strong>${m.nTotal}/${m.sessoesIniciadas}</strong> • Hesitação: <strong>${m.oi6213.tempoMedioHesitacaoS}s</strong>
-            </p>
+            <p class="text-xs text-muted mt-1">Concluídos/Iniciados: <strong>${m.nTotal}/${m.sessoesIniciadas}</strong> • Hesitação: <strong>${m.oi6213.tempoMedioHesitacaoS}s</strong></p>
           </div>
           <div class="card-editorial rounded-2xl p-4">
-            <div class="text-xs font-bold text-ink mb-1">NPS Real (${m.nps.validResponses} respostas)</div>
+            <div class="text-xs font-bold text-ink mb-1">NPS Real (${m.nps.validResponses} resp.)</div>
             <div class="font-display text-2xl font-bold text-ink">${m.nps.score === null ? "—" : m.nps.score}</div>
-            <p class="text-xs text-muted mt-1">
-              Promotores: <strong>${m.nps.promotores}</strong> | Neutros: <strong>${m.nps.neutros}</strong> | Detratores: <strong>${m.nps.detratores}</strong>
-            </p>
+            <p class="text-xs text-muted mt-1">Promotores: <strong>${m.nps.promotores}</strong> | Neutros: <strong>${m.nps.neutros}</strong> | Detratores: <strong>${m.nps.detratores}</strong></p>
           </div>
         </section>
 
-        <section class="grid md:grid-cols-3 gap-4">
+        <section class="grid md:grid-cols-4 gap-4">
           <div class="card-editorial rounded-2xl p-4">
-            <div class="text-xs font-bold text-forest mb-1">FP1648 — Apoios Simulados</div>
-            <div class="font-display text-2xl font-bold text-ink">${formatBRL(m.hub.fp1648Capital)}</div>
-            <p class="text-xs text-muted mt-1">Originação projetada (5%): <strong>${formatBRL(m.hub.originationFee5Pct)}</strong></p>
+            <div class="text-xs font-bold text-forest mb-1">FP1648 — Apoios</div>
+            <div class="font-display text-xl font-bold text-ink">${formatBRL(m.hub.fp1648Capital)}</div>
+            <p class="text-[11px] text-muted mt-1">Originação (5%): <strong>${formatBRL(m.hub.originationFee5Pct)}</strong></p>
           </div>
           <div class="card-editorial rounded-2xl p-4">
-            <div class="text-xs font-bold text-terracotta mb-1">PI1985 — Conexões Criativas</div>
-            <div class="font-display text-2xl font-bold text-ink">${m.hub.pi1985Talentos} convites</div>
-            <p class="text-xs text-muted mt-1">Referência B2B (1 salário): <strong>${formatBRL(m.hub.receitaB2B)}</strong></p>
+            <div class="text-xs font-bold text-terracotta mb-1">PI1985 — Conexões</div>
+            <div class="font-display text-xl font-bold text-ink">${m.hub.pi1985Talentos} convites</div>
+            <p class="text-[11px] text-muted mt-1">Ref. B2B: <strong>${formatBRL(m.hub.receitaB2B)}</strong></p>
           </div>
           <div class="card-editorial rounded-2xl p-4">
             <div class="text-xs font-bold text-ink mb-1">Estúdios na Curadoria</div>
-            <div class="font-display text-2xl font-bold text-ink">${m.hub.curadoriaCount}</div>
-            <p class="text-[11px] text-muted mt-1">
-              ${desafiosEntries.length ? desafiosEntries.map(([g, cnt]) => `${escapeHtml(g)}: <strong>${cnt}</strong>`).join(" • ") : "Sem submissões locais filtradas."}
-            </p>
+            <div class="font-display text-xl font-bold text-ink">${m.hub.curadoriaCount}</div>
+            <p class="text-[11px] text-muted mt-1">${desafiosEntries.length ? desafiosEntries.map(([g, cnt]) => `${escapeHtml(g)}: <strong>${cnt}</strong>`).join(" • ") : "Sem submissões locais."}</p>
+          </div>
+          <div class="card-editorial rounded-2xl p-4">
+            <div class="text-xs font-bold text-plum mb-1">Feedbacks &amp; Pontes</div>
+            <div class="font-display text-xl font-bold text-ink">${m.generalFeedbackCount} / ${m.bridgeLocalCount}</div>
+            <p class="text-[11px] text-muted mt-1">Contatos privados ficam apenas no Sheets (<code>Ponte_Contatos</code>).</p>
           </div>
         </section>
 
         <section class="card-editorial rounded-2xl p-4 flex flex-wrap gap-2">
-          <button id="btn-open-import" type="button" class="px-3.5 py-2 rounded-xl bg-forest text-paper text-xs font-semibold cursor-pointer">
-            Importar Recibos
-          </button>
-          <button id="btn-export-campo" type="button" class="px-3.5 py-2 rounded-xl bg-ink text-paper text-xs font-semibold cursor-pointer">
-            Exportar CSV — Campo (REAL)
-          </button>
-          <button id="btn-export-hub" type="button" class="px-3.5 py-2 rounded-xl bg-ink text-paper text-xs font-semibold cursor-pointer">
-            Exportar CSV — Hub (REAL)
-          </button>
-          <button id="btn-load-demo" type="button" class="px-3.5 py-2 rounded-xl bg-ocre/20 text-ink text-xs font-semibold cursor-pointer">
-            Carregar Dados DEMO
-          </button>
-          <button id="btn-clear-demo" type="button" class="px-3.5 py-2 rounded-xl bg-sand text-ink text-xs font-semibold cursor-pointer">
-            Limpar DEMO
-          </button>
-          <button id="btn-reset-all" type="button" class="px-3.5 py-2 rounded-xl bg-terracotta/15 text-terracotta text-xs font-semibold cursor-pointer">
-            Resetar Local
-          </button>
+          <button id="btn-open-import" type="button" class="px-3.5 py-2 rounded-xl bg-forest text-paper text-xs font-semibold cursor-pointer">Importar Recibos</button>
+          <button id="btn-export-campo" type="button" class="px-3.5 py-2 rounded-xl bg-ink text-paper text-xs font-semibold cursor-pointer">Exportar CSV — Campo (REAL)</button>
+          <button id="btn-export-hub" type="button" class="px-3.5 py-2 rounded-xl bg-ink text-paper text-xs font-semibold cursor-pointer">Exportar CSV — Hub (REAL)</button>
+          <button id="btn-export-fb" type="button" class="px-3.5 py-2 rounded-xl bg-ink text-paper text-xs font-semibold cursor-pointer">Exportar CSV — Feedback Geral</button>
+          <button id="btn-load-demo" type="button" class="px-3.5 py-2 rounded-xl bg-ocre/20 text-ink text-xs font-semibold cursor-pointer">Carregar DEMO</button>
+          <button id="btn-clear-demo" type="button" class="px-3.5 py-2 rounded-xl bg-sand text-ink text-xs font-semibold cursor-pointer">Limpar DEMO</button>
+          <button id="btn-reset-all" type="button" class="px-3.5 py-2 rounded-xl bg-terracotta/15 text-terracotta text-xs font-semibold cursor-pointer">Resetar Local</button>
         </section>
 
         <section class="card-editorial rounded-2xl overflow-hidden">
           <div class="px-4 py-3 border-b border-ink/10 flex items-center justify-between">
-            <h3 class="text-sm font-bold text-ink">Registros Locais (${m.rows.length})</h3>
+            <h3 class="text-sm font-bold text-ink">Registros Locais do Piloto (${m.rows.length})</h3>
             <span class="text-[11px] text-muted">Dados sanitizados</span>
           </div>
           <div class="overflow-x-auto">
@@ -1992,26 +1952,22 @@
     }
     document.getElementById("btn-toggle-demo").addEventListener("click", () => { state.adminIncludeDemo = !state.adminIncludeDemo; renderAdmin(); });
     document.getElementById("btn-toggle-valid").addEventListener("click", () => { state.adminOnlyValid = !state.adminOnlyValid; renderAdmin(); });
-    document.getElementById("btn-exit-admin").addEventListener("click", () => switchTab("jogo", true));
+    document.getElementById("btn-exit-admin").addEventListener("click", () => switchTab("hub", true));
     document.getElementById("btn-open-import").addEventListener("click", () => {
       document.getElementById("textarea-import-recibo").value = "";
       document.getElementById("modal-import-recibo").classList.remove("hidden");
     });
     document.getElementById("btn-export-campo").addEventListener("click", exportCampoCsvReal);
     document.getElementById("btn-export-hub").addEventListener("click", exportHubCsvReal);
+    document.getElementById("btn-export-fb").addEventListener("click", exportFeedbackCsvReal);
 
     document.getElementById("btn-load-demo").addEventListener("click", () => {
       let added = 0;
       DATA.DEMO_FIELD_RECORDS.forEach((d) => {
-        if (!state.fieldRecords.some((x) => x.sessionId === d.sessionId)) {
-          state.fieldRecords.push(Object.assign({}, d));
-          added++;
-        }
+        if (!state.fieldRecords.some((x) => x.sessionId === d.sessionId)) { state.fieldRecords.push(Object.assign({}, d)); added++; }
       });
       DATA.DEMO_HUB_EVENTS.forEach((h) => {
-        if (!state.hubEvents.some((x) => x.eventId === h.eventId)) {
-          state.hubEvents.push(Object.assign({}, h));
-        }
+        if (!state.hubEvents.some((x) => x.eventId === h.eventId)) state.hubEvents.push(Object.assign({}, h));
       });
       saveLocalData();
       state.adminIncludeDemo = true;
@@ -2034,6 +1990,8 @@
       state.fieldRecords = [];
       state.hubEvents = [];
       state.sessionStarts = [];
+      state.generalFeedbacks = [];
+      state.bridgeLocalCount = 0;
       saveLocalData();
       clearDraft();
       showToast("Armazenamento local limpo.", "warning");
@@ -2082,26 +2040,32 @@
     const realHub = state.hubEvents.filter((h) => h.origem === "REAL");
     if (!realHub.length) return showToast("Sem interações REAIS do Hub para exportar.", "warning");
     const headers = ["origem", "timestamp", "eventId", "subtipo", "valor", "modalidade", "perfil", "detalhe"];
-    const rows = realHub.map((h) => [
-      h.origem, h.timestamp, h.eventId, h.subtipo, h.valor, h.modalidade, h.perfil, h.detalhe
-    ]);
+    const rows = realHub.map((h) => [h.origem, h.timestamp, h.eventId, h.subtipo, h.valor, h.modalidade, h.perfil, h.detalhe]);
     downloadCsv("ethosplay_hub_REAL.csv", headers, rows);
     showToast("CSV do Hub exportado!", "success");
+  }
+
+  function exportFeedbackCsvReal() {
+    if (!state.generalFeedbacks.length) return showToast("Sem feedbacks gerais locais para exportar.", "warning");
+    const headers = ["timestamp", "feedbackId", "perfil", "notaGeral", "gostou", "sentiuFalta", "comoAjudar"];
+    const rows = state.generalFeedbacks.map((f) => [f.timestamp, f.feedbackId, f.perfil, f.notaGeral, f.gostou, f.sentiuFalta, f.comoAjudar]);
+    downloadCsv("ethosplay_feedback_geral.csv", headers, rows);
+    showToast("CSV de Feedback Geral exportado!", "success");
   }
 
   // --------------------------------------------------------------------------
   // 13. EVENTOS GLOBAIS & INICIALIZAÇÃO
   // --------------------------------------------------------------------------
   function bindGlobalModalsAndNav() {
-    document.getElementById("brand-home-btn").addEventListener("click", () => switchTab("jogo", false));
-    document.getElementById("nav-tab-jogo").addEventListener("click", () => switchTab("jogo", false));
+    document.getElementById("brand-home-btn").addEventListener("click", () => switchTab("hub", false));
     document.getElementById("nav-tab-hub").addEventListener("click", () => switchTab("hub", false));
+    document.getElementById("nav-tab-jogo").addEventListener("click", () => switchTab("jogo", false));
 
     document.getElementById("btn-reset-draft").addEventListener("click", () => {
       clearDraft();
-      state.activeSession = createEmptySession(deepPerfil);
+      state.activeSession = createEmptyBairroSession(deepPerfil);
       renderJogo();
-      showToast("História reiniciada do Dia 01.", "info");
+      showToast("Novo terreno criado!", "info");
     });
 
     document.getElementById("btn-open-guide").addEventListener("click", () => {
@@ -2112,6 +2076,152 @@
       btn.addEventListener("click", () => applyBilateralChoice(btn.getAttribute("data-bilateral")));
     });
 
+    // Modal Feedback Geral (Botão no topo)
+    const notaGrid = document.getElementById("fg-nota-grid");
+    const notaInput = document.getElementById("fg-nota-val");
+    const renderNotaButtons = () => {
+      notaGrid.innerHTML = Array.from({ length: 11 }, (_, i) => `
+        <button type="button" data-fg-nota="${i}"
+          class="py-1.5 rounded-lg border text-xs font-bold cursor-pointer ${notaInput.value === String(i) ? "bg-ink border-ink text-paper" : "bg-white border-ink/15 text-ink"}">${i}</button>
+      `).join("");
+      notaGrid.querySelectorAll("[data-fg-nota]").forEach((b) => {
+        b.addEventListener("click", () => {
+          notaInput.value = b.getAttribute("data-fg-nota");
+          renderNotaButtons();
+        });
+      });
+    };
+    renderNotaButtons();
+
+    document.querySelectorAll("[data-fg-perfil]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const val = btn.getAttribute("data-fg-perfil");
+        document.getElementById("fg-perfil-val").value = val;
+        document.querySelectorAll("[data-fg-perfil]").forEach((x) => {
+          const active = x.getAttribute("data-fg-perfil") === val;
+          x.className = `py-2 px-3 rounded-xl border text-xs font-semibold cursor-pointer ${active ? "border-ink bg-ink text-paper" : "border-ink/15 bg-white text-muted"}`;
+        });
+      });
+    });
+
+    document.getElementById("btn-open-feedback-top").addEventListener("click", () => {
+      document.getElementById("modal-feedback-geral").classList.remove("hidden");
+    });
+    const closeFeedbackGeral = () => document.getElementById("modal-feedback-geral").classList.add("hidden");
+    document.getElementById("btn-close-feedback-geral").addEventListener("click", closeFeedbackGeral);
+    document.getElementById("btn-cancel-feedback-geral").addEventListener("click", closeFeedbackGeral);
+    document.getElementById("form-feedback-geral").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (notaInput.value === "") {
+        showToast("Escolha uma nota de 0 a 10 para enviar seu feedback.", "warning");
+        return;
+      }
+      const fbPayload = {
+        tipo: "general_feedback",
+        feedbackId: generateId("fb"),
+        timestamp: new Date().toISOString(),
+        perfil: document.getElementById("fg-perfil-val").value,
+        notaGeral: Number(notaInput.value),
+        gostou: document.getElementById("fg-gostou").value.trim().slice(0, 400),
+        sentiuFalta: document.getElementById("fg-falta").value.trim().slice(0, 400),
+        comoAjudar: document.getElementById("fg-ajudar").value.trim().slice(0, 400),
+        origem: "REAL"
+      };
+      state.generalFeedbacks.push(fbPayload);
+      saveLocalData();
+      invalidateSummaryCache();
+      postToWebhook(fbPayload).then((res) => {
+        showToast(res.ok ? "Feedback enviado! Muito obrigado por construir com a gente." : "Feedback salvo localmente!", "success");
+      });
+      document.getElementById("form-feedback-geral").reset();
+      notaInput.value = "";
+      renderNotaButtons();
+      closeFeedbackGeral();
+    });
+
+    // Modal Ponte Mediada Investidor <-> Estúdio
+    const closeBridge = () => document.getElementById("modal-bridge").classList.add("hidden");
+    document.getElementById("btn-close-bridge").addEventListener("click", closeBridge);
+    document.getElementById("btn-cancel-bridge").addEventListener("click", closeBridge);
+    document.getElementById("btn-done-bridge").addEventListener("click", closeBridge);
+    document.getElementById("form-bridge").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const projetoAlvo = document.getElementById("bridge-projeto").value;
+      const modalidade = document.getElementById("bridge-modalidade").value;
+      const valorSimulado = clamp(Number(document.getElementById("bridge-valor").value || 0), 0, 500000);
+      const responsavelLegal = document.getElementById("bridge-nome").value.trim().slice(0, 80);
+      const organizacao = document.getElementById("bridge-org").value.trim().slice(0, 80);
+      const emailCorporativo = document.getElementById("bridge-email").value.trim().slice(0, 120);
+      const telefone = document.getElementById("bridge-tel").value.trim().slice(0, 30);
+      const mensagem = document.getElementById("bridge-msg").value.trim().slice(0, 400);
+      const lgpdAceito = document.getElementById("bridge-lgpd").checked;
+
+      const bridgePayload = {
+        tipo: "bridge_contact",
+        contactId: generateId("ponte"),
+        papel: "investidor",
+        projetoAlvo,
+        organizacao,
+        responsavelLegal,
+        emailCorporativo,
+        telefone,
+        modalidade,
+        valorSimulado,
+        mensagem,
+        lgpdAceito,
+        origem: "REAL"
+      };
+      postToWebhook(bridgePayload);
+
+      // Se houver faixa de aporte válida (2.500–25.000), registra também sinal anônimo no Hub (sem PII!)
+      if (valorSimulado >= 2500 && valorSimulado <= 25000) {
+        const hubEv = {
+          eventId: generateId("hub"),
+          timestamp: new Date().toISOString(),
+          subtipo: "aporte",
+          valor: valorSimulado,
+          modalidade,
+          perfil: organizacao,
+          detalhe: projetoAlvo.slice(0, 120),
+          origem: "REAL"
+        };
+        state.hubEvents.push(hubEv);
+        postToWebhook(Object.assign({ tipo: "hub_event" }, hubEv));
+      }
+
+      state.bridgeLocalCount += 1;
+      saveLocalData();
+      invalidateSummaryCache();
+
+      // Mostra confirmação + botão opcional de WhatsApp da curadoria EthosPlay
+      const cleanWa = ETHOSPLAY_WHATSAPP.replace(/\D/g, "");
+      const waSlot = document.getElementById("bridge-whatsapp-slot");
+      if (cleanWa) {
+        const waText = encodeURIComponent(
+          `Olá, equipe EthosPlay! Acabei de solicitar uma ponte de contato no site (${organizacao}) sobre "${projetoAlvo}" (${modalidade}).`
+        );
+        waSlot.innerHTML = `
+          <a href="https://wa.me/${cleanWa}?text=${waText}" target="_blank" rel="noopener noreferrer"
+            class="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-forest hover:bg-forest/90 text-paper font-bold text-sm btn-tactile">
+            ${ICONS.share} <span>Falar agora com a curadoria EthosPlay no WhatsApp</span>
+          </a>
+        `;
+      } else {
+        waSlot.innerHTML = `
+          <div class="p-3 rounded-xl bg-sand/70 border border-ink/10 text-xs text-muted">
+            Seu pedido já está na planilha oficial da equipe EthosPlay para mediação direta.
+          </div>
+        `;
+      }
+
+      document.getElementById("form-bridge").classList.add("hidden");
+      document.getElementById("bridge-success-box").classList.remove("hidden");
+      document.getElementById("form-bridge").reset();
+      if (state.activeTab === "hub") renderHub();
+      showToast("Solicitação de ponte enviada com privacidade!", "success");
+    });
+
+    // Modal Governança
     document.getElementById("btn-open-governanca").addEventListener("click", () => {
       document.getElementById("modal-governanca").classList.remove("hidden");
     });
@@ -2119,14 +2229,9 @@
       document.getElementById("modal-governanca").classList.add("hidden");
     });
 
-    document.getElementById("link-admin-footer").addEventListener("click", (e) => {
-      e.preventDefault();
-      switchTab("admin", false);
-    });
-
-    document.getElementById("btn-cancel-pin").addEventListener("click", () => {
-      document.getElementById("modal-pin").classList.add("hidden");
-    });
+    // Painel Admin PIN
+    document.getElementById("link-admin-footer").addEventListener("click", (e) => { e.preventDefault(); switchTab("admin", false); });
+    document.getElementById("btn-cancel-pin").addEventListener("click", () => document.getElementById("modal-pin").classList.add("hidden"));
     document.getElementById("form-pin").addEventListener("submit", (e) => {
       e.preventDefault();
       if (document.getElementById("input-admin-pin").value.trim() === ADMIN_PIN) {
@@ -2139,43 +2244,7 @@
       }
     });
 
-    // Modal Apoio / Mentoria (compatível com subtipo "aporte" no Code.gs)
-    const aporteValorInput = document.getElementById("aporte-valor");
-    const aporteFeePreview = document.getElementById("aporte-fee-preview");
-    aporteValorInput.addEventListener("input", () => {
-      const val = Number(aporteValorInput.value || 0);
-      aporteFeePreview.textContent = `Apoio simulado de ${formatBRL(val)} para novos episódios (sem cobrança real).`;
-    });
-    const closeAporte = () => document.getElementById("modal-aporte").classList.add("hidden");
-    document.getElementById("btn-close-aporte").addEventListener("click", closeAporte);
-    document.getElementById("btn-cancel-aporte").addEventListener("click", closeAporte);
-    document.getElementById("form-aporte").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const valor = clamp(Number(aporteValorInput.value || 5000), 2500, 25000);
-      const modalidade = document.getElementById("aporte-modalidade").value;
-      const nome = document.getElementById("aporte-nome").value.trim().slice(0, 60);
-      const perfil = document.getElementById("aporte-perfil").value;
-      const ev = {
-        eventId: generateId("hub"),
-        timestamp: new Date().toISOString(),
-        subtipo: "aporte",
-        valor,
-        modalidade,
-        perfil,
-        detalhe: "Dia 30 — " + nome,
-        origem: "REAL"
-      };
-      state.hubEvents.push(ev);
-      saveLocalData();
-      invalidateSummaryCache();
-      closeAporte();
-      renderHub();
-      postToWebhook(Object.assign({ tipo: "hub_event" }, ev)).then((res) => {
-        showToast(res.ok ? "Apoio registrado na comunidade!" : "Apoio salvo localmente.", "success");
-      });
-    });
-
-    // Modal Convidar Pessoa Criadora (compatível com subtipo "talento" no Code.gs)
+    // Modal Convidar Pessoa Criadora
     const closeTalento = () => document.getElementById("modal-talento").classList.add("hidden");
     document.getElementById("btn-close-talento").addEventListener("click", closeTalento);
     document.getElementById("btn-cancel-talento").addEventListener("click", closeTalento);
@@ -2222,9 +2291,7 @@
           rec.origem = "REAL";
           state.fieldRecords.push(rec);
           imported++;
-        } catch (_e) {
-          invalid++;
-        }
+        } catch (_e) { invalid++; }
       });
       saveLocalData();
       closeImport();
@@ -2232,13 +2299,11 @@
       showToast(`Importação: ${imported} novos, ${duplicates} duplicados, ${invalid} inválidos.`, imported > 0 ? "success" : "info");
     });
 
-    // Modal Confirmar Saída
+    // Modal Confirmar Saída do Jogo
     document.getElementById("btn-stay-game").addEventListener("click", () => {
       state.pendingTab = null;
       document.getElementById("modal-confirm-leave").classList.add("hidden");
-      if (state.activeSession && state.activeSession.step === "play" && !state.activeSession.awaitingNextDay) {
-        resumeSceneTimer();
-      }
+      if (state.activeSession && state.activeSession.step === "play") resumeTurnTimer();
     });
     document.getElementById("btn-confirm-leave-tab").addEventListener("click", () => {
       const nextTab = state.pendingTab || "hub";
@@ -2256,19 +2321,25 @@
     bindGlobalModalsAndNav();
 
     const restored = restoreDraftIfAny();
-    if (!restored) state.activeSession = createEmptySession(deepPerfil);
+    if (!restored) state.activeSession = createEmptyBairroSession(deepPerfil);
 
     if (window.location.hash === "#admin") {
-      if (!state.adminUnlocked) switchTab("jogo", true);
+      if (!state.adminUnlocked) switchTab("hub", true);
       switchTab("admin", true);
       return;
     }
 
+    if (restored && (state.activeSession.step === "play" || state.activeSession.step === "feedback")) {
+      switchTab("jogo", true);
+      return;
+    }
+
+    if (deepPerfil === "jogador") { applyBilateralChoice("jogador"); return; }
     if (deepPerfil === "dev") { applyBilateralChoice("dev"); return; }
     if (deepPerfil === "investidor") { applyBilateralChoice("investidor"); return; }
-    if (deepPerfil === "jogador") { switchTab("jogo", true); return; }
 
-    switchTab("jogo", true);
+    // Por padrão, abre na Vitrine "Jogos & Estúdios"
+    switchTab("hub", true);
     if (!restored && sessionStorage.getItem(STORAGE_KEYS.guideSeen) !== "1") {
       document.getElementById("modal-bilateral").classList.remove("hidden");
     }
