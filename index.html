@@ -4,13 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>EthosPlay — Jogos com Alma &amp; Estúdios Independentes</title>
-  <meta name="description" content="Conheça estúdios independentes brasileiros com propósito, conecte-se com projetos reais e construa sua cidade no jogo piloto Bairro Vivo." />
+  <meta name="description" content="Conheça estúdios independentes brasileiros com propósito, conecte-se com projetos reais e jogue o piloto de ação náutica Última Rede." />
   <meta name="theme-color" content="#FBF7F0" />
 
   <!-- Open Graph (WhatsApp / LinkedIn) — Domínio oficial ethosplay.github.io -->
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="EthosPlay — Estúdios Independentes &amp; Piloto Bairro Vivo" />
-  <meta property="og:description" content="Jogos brasileiros com propósito e alma: explore os manifestos dos estúdios e construa seu bairro em 2 minutos." />
+  <meta property="og:title" content="EthosPlay — Estúdios Independentes &amp; Piloto Última Rede" />
+  <meta property="og:description" content="Explore manifestos de estúdios brasileiros com propósito e pilote seu barco em tempo real no piloto Última Rede (3–5 min)." />
   <meta property="og:url" content="https://ethosplay.github.io/" />
   <meta property="og:image" content="https://ethosplay.github.io/og-ethosplay.png" />
 
@@ -60,22 +60,6 @@
       from { opacity: 0; transform: translateY(5px); }
       to { opacity: 1; transform: translateY(0); }
     }
-    .tile-pop { animation: tilePop 0.34s cubic-bezier(0.34, 1.56, 0.64, 1); }
-    @keyframes tilePop {
-      0% { transform: scale(0.72); opacity: 0.4; }
-      70% { transform: scale(1.06); opacity: 1; }
-      100% { transform: scale(1); opacity: 1; }
-    }
-    .smoke-drift { animation: smokeDrift 2.8s ease-in-out infinite; }
-    @keyframes smokeDrift {
-      0%, 100% { transform: translateY(0px) scale(1); opacity: 0.65; }
-      50% { transform: translateY(-4px) scale(1.12); opacity: 0.9; }
-    }
-    .water-wave { animation: waterWave 3s ease-in-out infinite; }
-    @keyframes waterWave {
-      0%, 100% { transform: translateX(0px); }
-      50% { transform: translateX(3px); }
-    }
     .card-editorial {
       background: #FFFFFF;
       border: 1.5px solid rgba(29, 27, 24, 0.12);
@@ -93,7 +77,7 @@
 </head>
 <body class="font-sans min-h-screen flex flex-col antialiased selection:bg-terracotta/20 selection:text-ink">
 
-  <!-- Barra Superior Editorial (Vitrine primeiro + Jogo Piloto + Feedback dedicado) -->
+  <!-- Barra Superior Editorial (Vitrine primeiro + Piloto Última Rede + Feedback dedicado) -->
   <header class="sticky top-0 z-40 bg-paper/95 backdrop-blur border-b border-ink/10">
     <div class="max-w-6xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
       <button id="brand-home-btn" type="button" class="flex items-center gap-2 min-w-0 text-left cursor-pointer group shrink-0">
@@ -123,16 +107,15 @@
           <button id="nav-tab-jogo" type="button" data-tab="jogo"
             class="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer text-muted hover:text-ink">
             <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="3" y="3" width="7" height="7" rx="1" />
-              <rect x="14" y="3" width="7" height="7" rx="1" />
-              <rect x="3" y="14" width="7" height="7" rx="1" />
-              <rect x="14" y="14" width="7" height="7" rx="1" />
+              <path d="M2 20c2-1 4-1 6 0s4 1 6 0 4-1 6 0" />
+              <path d="M4 16l2-7h12l2 7" />
+              <path d="M12 9V3l5 3-5 3" />
             </svg>
-            <span>Bairro Vivo</span>
+            <span>Última Rede</span>
           </button>
         </nav>
 
-        <!-- Botão Dedicado de Feedback Geral (Jogadores, Estúdios e Investidores) -->
+        <!-- Botão Dedicado de Feedback Geral -->
         <button id="btn-open-feedback-top" type="button"
           class="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 rounded-xl bg-terracotta/12 hover:bg-terracotta/20 text-terracotta border border-terracotta/25 text-xs sm:text-sm font-bold transition cursor-pointer shrink-0">
           <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -144,12 +127,12 @@
     </div>
   </header>
 
-  <!-- Banner de Retomada Automática (sessionStorage) -->
+  <!-- Banner de Retomada Automática -->
   <div id="draft-banner" class="hidden bg-ocre/15 border-b border-ocre/30 text-ink text-xs sm:text-sm">
     <div class="max-w-6xl mx-auto px-4 py-2 flex flex-wrap items-center justify-between gap-2">
-      <span class="font-medium">Você voltou exatamente para o turno onde parou no Bairro Vivo.</span>
+      <span class="font-medium">Você voltou para sua expedição em andamento no Última Rede.</span>
       <button id="btn-reset-draft" type="button" class="underline font-semibold text-terracotta hover:text-ink cursor-pointer">
-        Começar novo bairro
+        Recomeçar expedição
       </button>
     </div>
   </div>
@@ -205,8 +188,8 @@
         </button>
         <button type="button" data-bilateral="jogador"
           class="w-full text-left p-4 rounded-2xl border border-ink/15 bg-white hover:border-terracotta hover:bg-terracotta/5 transition cursor-pointer">
-          <div class="font-bold text-ink text-sm sm:text-base">Jogar o piloto visual "Bairro Vivo"</div>
-          <div class="text-xs text-muted mt-0.5">Construa um bairro em um tabuleiro interativo 4x4 (~2 min, 100% anônimo).</div>
+          <div class="font-bold text-ink text-sm sm:text-base">Jogar o piloto de ação "Última Rede" (3–5 min)</div>
+          <div class="text-xs text-muted mt-0.5">Pilote um barco em tempo real num oceano vivo, limpe o recife e enfrente a tempestade.</div>
         </button>
         <button type="button" data-bilateral="dev"
           class="w-full text-left p-4 rounded-2xl border border-ink/15 bg-white hover:border-forest hover:bg-forest/5 transition cursor-pointer">
@@ -249,15 +232,13 @@
 
         <div>
           <span class="block text-xs font-bold text-ink mb-1.5">De 0 a 10, qual sua impressão geral até aqui?</span>
-          <div id="fg-nota-grid" class="grid grid-cols-6 sm:grid-cols-11 gap-1.5">
-            <!-- Preenchido via app.js -->
-          </div>
+          <div id="fg-nota-grid" class="grid grid-cols-6 sm:grid-cols-11 gap-1.5"></div>
           <input id="fg-nota-val" type="hidden" value="" />
         </div>
 
         <div>
           <label class="block text-xs font-bold text-ink mb-1" for="fg-gostou">O que mais te chamou atenção ou você gostou?</label>
-          <textarea id="fg-gostou" rows="2" maxlength="400" required placeholder="Ex.: A proposta dos estúdios, o visual, o jogo Bairro Vivo..."
+          <textarea id="fg-gostou" rows="2" maxlength="400" required placeholder="Ex.: A proposta dos estúdios, o visual, o jogo Última Rede..."
             class="w-full p-3 bg-white border border-ink/15 rounded-xl text-sm focus:ring-2 focus:ring-terracotta focus:outline-none"></textarea>
         </div>
 
@@ -283,7 +264,7 @@
     </div>
   </div>
 
-  <!-- Modal 4: Ponte Mediada Investidor <-> Estúdio (Com contato privado + WhatsApp curadoria) -->
+  <!-- Modal 4: Ponte Mediada Investidor <-> Estúdio -->
   <div id="modal-bridge" class="hidden fixed inset-0 z-50 bg-ink/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-paper rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-6 sm:p-7 shadow-2xl border border-ink/15 fade-in">
       <div class="flex items-start justify-between gap-2 mb-3">
@@ -294,7 +275,6 @@
         <button id="btn-close-bridge" type="button" class="text-muted hover:text-ink text-2xl leading-none px-1 cursor-pointer">&times;</button>
       </div>
 
-      <!-- Formulário da Ponte -->
       <form id="form-bridge" class="space-y-3.5">
         <p class="text-xs text-muted leading-relaxed">
           Deixe seu contato profissional. A curadoria do EthosPlay recebe seu interesse, valida disponibilidade com o responsável legal do estúdio e faz a ponte segura entre vocês.
@@ -461,7 +441,7 @@
     </div>
   </div>
 
-  <!-- Modal 8: Importar Recibos (Fallback Offline) -->
+  <!-- Modal 8: Importar Recibos -->
   <div id="modal-import-recibo" class="hidden fixed inset-0 z-50 bg-ink/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-paper rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-ink/15 fade-in">
       <div class="flex items-start justify-between gap-2 mb-3">
@@ -485,16 +465,16 @@
     </div>
   </div>
 
-  <!-- Modal 9: Confirmação ao sair do Bairro Vivo em andamento -->
+  <!-- Modal 9: Confirmação ao sair do jogo ativo -->
   <div id="modal-confirm-leave" class="hidden fixed inset-0 z-50 bg-ink/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-paper rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-ink/15 fade-in">
-      <h2 class="font-display text-lg font-bold text-ink mb-1.5">Pausar seu Bairro Vivo?</h2>
+      <h2 class="font-display text-lg font-bold text-ink mb-1.5">Pausar expedição no Última Rede?</h2>
       <p class="text-xs text-muted mb-4 leading-relaxed">
-        Seu tabuleiro fica guardado exatamente como está neste navegador para continuar quando voltar.
+        Seu barco fica ancorado e o cronômetro da partida é pausado enquanto você visita a vitrine.
       </p>
       <div class="flex justify-end gap-2">
         <button id="btn-stay-game" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-terracotta text-paper hover:bg-terracotta/90 cursor-pointer">
-          Continuar construindo
+          Continuar navegando
         </button>
         <button id="btn-confirm-leave-tab" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-sand text-ink hover:bg-sand/80 cursor-pointer">
           Ir para a Vitrine
@@ -507,6 +487,7 @@
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 space-y-2 max-w-xs w-full pointer-events-none"></div>
 
   <script src="./data.js"></script>
+  <script src="./ultima-rede.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>
