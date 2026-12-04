@@ -59,31 +59,86 @@
   ];
 
   const UPGRADE_DEFS = [
+    // Fim do Dia 1 — Equipando o Barco
     {
       id: "motor",
+      day: 1,
       name: "Motor Elétrico Silencioso",
-      cost: 160,
-      desc: "+35% de velocidade e peixes não fogem do barulho do motor."
+      cost: 140,
+      desc: "+35% de velocidade e os peixes não fogem do barulho do motor."
     },
     {
       id: "rede",
-      name: "Rede Seletiva & Porão Grande",
-      cost: 180,
-      desc: "Rede 35% maior, porão cabe 10 itens e solta filhotes em segurança (+2% Recife)."
+      day: 1,
+      name: "Rede Seletiva Artesanal",
+      cost: 160,
+      desc: "Rede 35% maior e solta filhotes em segurança (+2% Recife)."
     },
     {
-      id: "coop",
-      name: "Acordo da Cooperativa",
-      cost: 240,
-      desc: "Converte 1 barco rival em aliado verde limpador e restaura +15% do Recife por dia."
+      id: "porao",
+      day: 1,
+      name: "Porão Refrigerado",
+      cost: 120,
+      desc: "Aumenta o porão de 6 para 11 itens e dá +R$ 10 extras por peixe vendido."
     },
     {
       id: "sonar",
+      day: 1,
       name: "Sonar de Cardumes & Lixo",
-      cost: 130,
-      desc: "Mostra setas brilhantes na tela indicando peixes raros e redes fantasma."
+      cost: 110,
+      desc: "Mostra marcadores brilhantes indicando peixes raros e redes fantasma."
+    },
+    // Fim do Dia 2 — Vila, Mercado & Limpeza
+    {
+      id: "coop",
+      day: 2,
+      name: "Acordo da Cooperativa",
+      cost: 220,
+      desc: "Converte 1 arrastão rival em aliado verde limpador e recupera +15% do Recife por dia."
+    },
+    {
+      id: "ima",
+      day: 2,
+      name: "Braço Coletor de Lixo",
+      cost: 160,
+      desc: "Recolhe automaticamente plásticos e redes ao passar perto (+R$ 65 e +8% Recife)."
+    },
+    {
+      id: "selo",
+      day: 2,
+      name: "Selo Pesca Sustentável",
+      cost: 190,
+      desc: "O cais paga +40% a mais por cada venda enquanto o Recife estiver com saúde ≥ 60%."
+    },
+    // Fim do Dia 3 — Preparo para a Tempestade Final (Dia 4)
+    {
+      id: "casco",
+      day: 3,
+      name: "Estabilizador de Tempestade",
+      cost: 180,
+      desc: "Reduz em 70% a força das rajadas de vento do Dia 4 e melhora o controle na chuva."
+    },
+    {
+      id: "turbo",
+      day: 3,
+      name: "Guincho Rápido & Vela",
+      cost: 200,
+      desc: "Recarga da rede 2x mais rápida (0,3s) e +20% de velocidade extra contra a correnteza."
+    },
+    {
+      id: "santuario",
+      day: 3,
+      name: "Boias de Santuário Marinho",
+      cost: 210,
+      desc: "Recupera +25% do Recife na hora e atrai peixes raros e tartarugas extras no Dia 4!"
     }
   ];
+
+  const SHOP_THEMES = {
+    1: { badge: "Fim do Dia 1 • Equipando o Barco", title: "Oficina do Cais — Escolha seus equipamentos" },
+    2: { badge: "Fim do Dia 2 • Vila & Mercado", title: "Assembleia do Porto — Alianças & Limpeza" },
+    3: { badge: "Fim do Dia 3 • Alerta de Tempestade", title: "Último Preparo antes da Tempestade!" }
+  };
 
   const REEFS = [
     { x: 255, y: 165, r: 62, name: "Recife Norte" },
@@ -165,7 +220,11 @@
       fishCaught: 0,
       trashCleaned: 0,
       hold: [], // { kind, value, label }
-      upgrades: { motor: false, rede: false, coop: false, sonar: false },
+      upgrades: {
+        motor: false, rede: false, porao: false, sonar: false,
+        coop: false, ima: false, selo: false,
+        casco: false, turbo: false, santuario: false
+      },
       houvePausa: false,
       lighthouseAngle: 0,
       windTimer: 0,
@@ -282,7 +341,7 @@
     }
 
     function maxHoldCap() {
-      return g.upgrades.rede ? 10 : 6;
+      return g.upgrades.porao ? 11 : 6;
     }
 
     function spawnOceanEntitiesForDay(dayIdx) {
@@ -290,9 +349,10 @@
       const healthFactor = clamp(g.reefHealth / 100, 0.25, 1.15);
       const commonCount = Math.round((8 + dayIdx * 2) * healthFactor);
       const babyCount = Math.round(4 * healthFactor) + 2;
-      const rareCount = (g.reefHealth >= 55 || dayIdx >= 2) ? (dayIdx >= 3 ? 4 : 2) : 0;
+      const rareBonus = g.upgrades.santuario ? 3 : 0;
+      const rareCount = ((g.reefHealth >= 55 || dayIdx >= 2) ? (dayIdx >= 3 ? 4 : 2) : 0) + rareBonus;
       const trashCount = 3 + dayIdx * 2;
-      const turtleCount = g.reefHealth >= 55 ? 2 : 0;
+      const turtleCount = (g.reefHealth >= 55 ? 2 : 0) + (g.upgrades.santuario ? 2 : 0);
 
       const randomOceanSpot = (nearReef) => {
         if (nearReef) {
@@ -403,8 +463,8 @@
       sfx.cast();
       const radius = g.upgrades.rede ? 86 : 64;
       g.boat.castRadius = radius;
-      g.boat.castCooldown = 0.65;
-      g.boat.castAnim = 0.45;
+      g.boat.castCooldown = g.upgrades.turbo ? 0.30 : 0.65;
+      g.boat.castAnim = g.upgrades.turbo ? 0.30 : 0.45;
 
       let hitAnything = false;
       for (let i = g.entities.length - 1; i >= 0; i--) {
@@ -466,19 +526,30 @@
       updateHudDom();
     }
 
+    function calcHoldValue() {
+      let sum = 0;
+      g.hold.forEach((h) => {
+        sum += h.value + (g.upgrades.porao ? 10 : 0);
+      });
+      if (g.upgrades.selo && g.reefHealth >= 60) {
+        sum = Math.round(sum * 1.4);
+      }
+      return sum;
+    }
+
     function dockAtPierIfClose() {
       const d = dist(g.boat.x, g.boat.y, PIER.x, PIER.y);
       const dockBtn = document.getElementById("ur-btn-dock-finish");
       if (d <= PIER.dockRadius) {
         if (g.hold.length > 0) {
-          let sum = 0;
-          g.hold.forEach((h) => { sum += h.value; });
+          const sum = calcHoldValue();
           g.hold = [];
           g.cash += sum;
           g.totalCashEarned += sum;
           g.dayCashEarned += sum;
           sfx.sell();
-          spawnPopup(PIER.x + 24, PIER.y - 30, `Entrega no cais: +R$ ${sum}!`, "#F6E05E");
+          const seloTag = (g.upgrades.selo && g.reefHealth >= 60) ? " (Selo +40%!)" : "";
+          spawnPopup(PIER.x + 24, PIER.y - 30, `Entrega no cais: +R$ ${sum}!${seloTag}`, "#F6E05E");
           updateHudDom();
         }
         if (dockBtn && g.dayDurationUsed >= 12) dockBtn.classList.remove("hidden");
@@ -490,8 +561,7 @@
     function finishCurrentDay() {
       // Entrega automática caso tenha peixe no porão ao encerrar
       if (g.hold.length > 0 && dist(g.boat.x, g.boat.y, PIER.x, PIER.y) <= PIER.dockRadius + 40) {
-        let sum = 0;
-        g.hold.forEach((h) => { sum += h.value; });
+        const sum = calcHoldValue();
         g.hold = [];
         g.cash += sum;
         g.totalCashEarned += sum;
@@ -507,6 +577,19 @@
       }
     }
 
+    function getShopUpgradesForDay(dayEnded) {
+      const primary = UPGRADE_DEFS.filter((u) => u.day === dayEnded);
+      const extras = [];
+      if (dayEnded === 2) {
+        const missedD1 = UPGRADE_DEFS.find((u) => u.day === 1 && !g.upgrades[u.id]);
+        if (missedD1) extras.push(Object.assign({}, missedD1, { isCarryOver: true }));
+      } else if (dayEnded === 3) {
+        const coopDef = UPGRADE_DEFS.find((u) => u.id === "coop");
+        if (coopDef && !g.upgrades.coop) extras.push(Object.assign({}, coopDef, { isCarryOver: true }));
+      }
+      return primary.concat(extras);
+    }
+
     function openHarborShop() {
       g.phase = "shop";
       const overlay = document.getElementById("ur-overlay-shop");
@@ -514,7 +597,12 @@
       overlay.classList.remove("hidden");
       document.getElementById("ur-btn-dock-finish").classList.add("hidden");
 
+      const dayEnded = g.dayIndex + 1;
       const nextDayNum = g.dayIndex + 2;
+      const theme = SHOP_THEMES[dayEnded] || { badge: `Fim do Dia ${dayEnded}`, title: "Oficina do Porto" };
+      const shopItems = getShopUpgradesForDay(dayEnded);
+      const ownedNames = UPGRADE_DEFS.filter((u) => g.upgrades[u.id]).map((u) => u.name.split(" ")[0]);
+
       const reefMsg = g.reefHealth >= 70
         ? "Os corais estão vibrantes e cheios de vida!"
         : (g.reefHealth >= 45 ? "O recife sente a pressão dos arrastões. Cuidado!" : "Alerta: corais embranquecendo! Limpe redes e coopere.");
@@ -522,23 +610,26 @@
       card.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div>
-            <span class="text-[11px] font-bold uppercase tracking-widest text-terracotta">Porto de Ponta Clara • Fim do Dia ${g.dayIndex + 1}</span>
-            <h3 class="font-display text-xl sm:text-2xl font-bold text-ink">Resumo do Mar &amp; Oficina</h3>
+            <span class="text-[11px] font-bold uppercase tracking-widest text-terracotta">${theme.badge}</span>
+            <h3 class="font-display text-lg sm:text-2xl font-bold text-ink">${theme.title}</h3>
           </div>
           <div class="px-3 py-1.5 rounded-xl bg-forest/10 border border-forest/25 text-xs font-mono font-bold text-forest">
             Caixa: R$ ${g.cash}
           </div>
         </div>
 
-        <div class="grid grid-cols-3 gap-2 text-center text-xs mb-3">
-          <div class="p-2.5 rounded-xl bg-sand/70"><div class="text-[10px] text-muted">Ganho Hoje</div><div class="font-bold text-ink">R$ ${g.dayCashEarned}</div></div>
-          <div class="p-2.5 rounded-xl bg-sand/70"><div class="text-[10px] text-muted">Lixo Limpo</div><div class="font-bold text-forest">${g.dayTrashCleaned}</div></div>
-          <div class="p-2.5 rounded-xl bg-sand/70"><div class="text-[10px] text-muted">Saúde Recife</div><div class="font-bold ${g.reefHealth >= 55 ? "text-forest" : "text-terracotta"}">${Math.round(g.reefHealth)}%</div></div>
+        <div class="grid grid-cols-3 gap-2 text-center text-xs mb-2.5">
+          <div class="p-2 rounded-xl bg-sand/70"><div class="text-[10px] text-muted">Ganho Hoje</div><div class="font-bold text-ink">R$ ${g.dayCashEarned}</div></div>
+          <div class="p-2 rounded-xl bg-sand/70"><div class="text-[10px] text-muted">Lixo Limpo</div><div class="font-bold text-forest">${g.dayTrashCleaned}</div></div>
+          <div class="p-2 rounded-xl bg-sand/70"><div class="text-[10px] text-muted">Saúde Recife</div><div class="font-bold ${g.reefHealth >= 55 ? "text-forest" : "text-terracotta"}">${Math.round(g.reefHealth)}%</div></div>
         </div>
-        <p class="text-xs text-muted mb-4">${reefMsg}</p>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-muted mb-3">
+          <span>${reefMsg}</span>
+          ${ownedNames.length ? `<span class="text-[10px] font-semibold text-forest">No barco: ${ownedNames.join(" • ")}</span>` : ""}
+        </div>
 
         <div class="grid sm:grid-cols-2 gap-2.5 mb-4">
-          ${UPGRADE_DEFS.map((up) => {
+          ${shopItems.map((up) => {
             const owned = g.upgrades[up.id];
             const canBuy = !owned && g.cash >= up.cost;
             return `
@@ -548,6 +639,7 @@
                   <span class="font-bold text-xs sm:text-sm text-ink">${up.name}</span>
                   <span class="font-mono text-[11px] font-bold ${owned ? "text-forest" : "text-terracotta"}">${owned ? "INSTALADO" : "R$ " + up.cost}</span>
                 </div>
+                ${up.isCarryOver ? `<div class="text-[10px] font-bold uppercase text-ocre mb-0.5">Ainda disponível na oficina</div>` : ""}
                 <p class="text-[11px] text-muted leading-snug">${up.desc}</p>
               </button>
             `;
@@ -566,6 +658,9 @@
           if (!def || g.upgrades[id] || g.cash < def.cost) return;
           g.cash -= def.cost;
           g.upgrades[id] = true;
+          if (id === "santuario") {
+            g.reefHealth = clamp(g.reefHealth + 25, 0, 100);
+          }
           sfx.sell();
           updateHudDom();
           openHarborShop();
@@ -659,18 +754,20 @@
         ay /= len;
       }
 
-      const maxSpeed = g.upgrades.motor ? 235 : 175;
-      const accel = g.upgrades.motor ? 620 : 480;
+      const speedBonus = (g.upgrades.motor ? 1.35 : 1) * (g.upgrades.turbo ? 1.2 : 1);
+      const maxSpeed = 175 * speedBonus;
+      const accel = 480 * speedBonus;
       g.boat.vx += ax * accel * dt;
       g.boat.vy += ay * accel * dt;
 
-      // Tempestade no Dia 4 (rajadas de vento e chuva)
+      // Tempestade no Dia 4 (rajadas de vento e chuva — amenizadas pelo Estabilizador)
       if (cfg.storm > 0) {
         g.windTimer += dt;
         if (g.windTimer > 3.5) {
           g.windTimer = 0;
           g.windAngle = Math.random() * Math.PI * 2;
-          g.windStrength = cfg.storm * (35 + Math.random() * 45);
+          const damp = g.upgrades.casco ? 0.30 : 1.0;
+          g.windStrength = cfg.storm * (35 + Math.random() * 45) * damp;
           if (cfg.storm >= 0.9 && Math.random() < 0.65) {
             g.lightningAlpha = 0.45;
             sfx.thunder();
@@ -713,10 +810,25 @@
 
       // Atualiza peixes, tartarugas e lixo
       let trashOnMap = 0;
-      for (let i = 0; i < g.entities.length; i++) {
+      for (let i = g.entities.length - 1; i >= 0; i--) {
         const ent = g.entities[i];
         ent.phase += dt * 3;
-        if (ent.kind === "trash") trashOnMap++;
+        if (ent.kind === "trash") {
+          // Braço Coletor de Lixo recolhe automaticamente ao passar perto
+          if (g.upgrades.ima && dist(g.boat.x, g.boat.y, ent.x, ent.y) < 56) {
+            g.entities.splice(i, 1);
+            g.trashCleaned += 1;
+            g.dayTrashCleaned += 1;
+            g.reefHealth = clamp(g.reefHealth + 8, 0, 100);
+            g.cash += 65;
+            g.totalCashEarned += 65;
+            g.dayCashEarned += 65;
+            sfx.catchTrash();
+            spawnPopup(ent.x, ent.y - 12, "Coletor! +R$65 +8% Recife", "#68D391");
+            continue;
+          }
+          trashOnMap++;
+        }
 
         // Peixes fogem do motor barulhento (sem upgrade motor)
         if ((ent.kind === "fish" || ent.kind === "rare") && !g.upgrades.motor) {

@@ -201,7 +201,7 @@
       faixaEtaria: "18+",
       lgpdConsent: false,
       ref: deepRef,
-      step: "intro", // intro | play | feedback | wrapped
+      step: "intro", // intro | briefing | play | feedback | wrapped
       startSent: false,
       enviado: false,
       syncStatus: "pending",
@@ -637,7 +637,7 @@
               </label>
 
               <button type="submit" class="w-full py-3.5 rounded-2xl bg-terracotta hover:bg-terracotta/90 text-paper font-bold text-sm sm:text-base btn-tactile cursor-pointer">
-                Zarpar Agora — Iniciar Dia 1
+                Continuar — História &amp; Controles →
               </button>
             </form>
           </div>
@@ -651,7 +651,120 @@
         e.preventDefault();
         sess.lgpdConsent = document.getElementById("intro-lgpd").checked;
         if (!sess.lgpdConsent) return;
+        sess.step = "briefing";
+        renderJogo();
+      });
+      return;
+    }
 
+    // 1.5 HISTÓRIA, CONTROLES & GUIA VISUAL DO OCEANO
+    if (sess.step === "briefing") {
+      destroyGameIfRunning();
+      const guideItems = [
+        {
+          nome: "Peixe Dourado",
+          impacto: "+R$ 35 no cais • -1,5% Recife",
+          desc: "Sustento do dia a dia. Pesque com equilíbrio para não esvaziar o recife.",
+          svg: `<svg class="w-9 h-9 shrink-0" viewBox="0 0 36 36" fill="none"><rect width="36" height="36" rx="10" fill="#154D5E"/><ellipse cx="20" cy="18" rx="9" ry="5" fill="#F6AD55"/><path d="M12 18L6 13V23L12 18Z" fill="#F6AD55"/></svg>`
+        },
+        {
+          nome: "Peixe Raro (Turquesa)",
+          impacto: "+R$ 95 no cais • Recife ≥ 55%",
+          desc: "Só aparece quando os corais estão saudáveis. Vale quase 3x mais!",
+          svg: `<svg class="w-9 h-9 shrink-0" viewBox="0 0 36 36" fill="none"><rect width="36" height="36" rx="10" fill="#154D5E"/><ellipse cx="20" cy="18" rx="10" ry="6" fill="#4FD1C5"/><path d="M11 18L5 12V24L11 18Z" fill="#4FD1C5"/></svg>`
+        },
+        {
+          nome: "Filhote (Pequeno)",
+          impacto: "+R$ 15 no cais • -6% Recife",
+          desc: "Prejudica a reprodução se pescado. A Rede Seletiva solta ele em segurança (+2%).",
+          svg: `<svg class="w-9 h-9 shrink-0" viewBox="0 0 36 36" fill="none"><rect width="36" height="36" rx="10" fill="#154D5E"/><ellipse cx="20" cy="18" rx="6" ry="3.5" fill="#FBD38D"/><path d="M14 18L10 15V21L14 18Z" fill="#FBD38D"/></svg>`
+        },
+        {
+          nome: "Lixo & Rede Fantasma",
+          impacto: "+R$ 50 na hora • +7% Recife",
+          desc: "Se ficar boiando, sufoca o recife aos poucos. Limpe para ganhar bônus e recuperar o mar!",
+          svg: `<svg class="w-9 h-9 shrink-0" viewBox="0 0 36 36" fill="none"><rect width="36" height="36" rx="10" fill="#154D5E"/><rect x="10" y="12" width="16" height="12" stroke="#CBD5E1" stroke-width="2"/><path d="M10 12L26 24M26 12L10 24" stroke="#CBD5E1" stroke-width="1.8"/><circle cx="24" cy="13" r="3.5" fill="#D95338"/></svg>`
+        },
+        {
+          nome: "Tartaruga Marinha",
+          impacto: "+2% Recife ao navegar perto",
+          desc: "Aparece em águas limpas e desvia da sua rede. Sinal de que os corais estão vivos.",
+          svg: `<svg class="w-9 h-9 shrink-0" viewBox="0 0 36 36" fill="none"><rect width="36" height="36" rx="10" fill="#154D5E"/><ellipse cx="17" cy="18" rx="8" ry="6" fill="#2F855A"/><circle cx="26" cy="18" r="3" fill="#9AE6B4"/></svg>`
+        },
+        {
+          nome: "Arrastão Industrial",
+          impacto: "Rival (suga peixes e solta lixo)",
+          desc: "Feche o Acordo da Cooperativa no porto para transformar 1 rival em barco aliado limpador!",
+          svg: `<svg class="w-9 h-9 shrink-0" viewBox="0 0 36 36" fill="none"><rect width="36" height="36" rx="10" fill="#154D5E"/><path d="M27 18L10 10L8 26L27 18Z" fill="#2D3748" stroke="#E53E3E" stroke-width="2"/></svg>`
+        },
+        {
+          nome: "Cais Dourado (Porto)",
+          impacto: "Vende o porão e encerra o dia",
+          desc: "Navegue até o círculo dourado no canto inferior esquerdo para transformar peixe em dinheiro.",
+          svg: `<svg class="w-9 h-9 shrink-0" viewBox="0 0 36 36" fill="none"><rect width="36" height="36" rx="10" fill="#154D5E"/><circle cx="18" cy="18" r="11" fill="rgba(200,138,30,0.28)" stroke="#C88A1E" stroke-width="2" stroke-dasharray="3 3"/><rect x="13" y="15" width="10" height="6" fill="#8B5E3C"/></svg>`
+        }
+      ];
+
+      container.innerHTML = `
+        <div class="max-w-4xl mx-auto card-editorial rounded-3xl p-5 sm:p-8 space-y-6">
+          <div class="flex flex-wrap items-start justify-between gap-3 border-b border-ink/10 pb-4">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-widest text-terracotta">Diário do Capitão • Antes de Zarpar</span>
+              <h2 class="font-display text-2xl sm:text-3xl font-bold text-ink mt-0.5">A Missão em Ponta Clara</h2>
+            </div>
+            <span class="px-3 py-1 rounded-full bg-sand text-ink text-xs font-semibold">4 Dias • ~3–5 min</span>
+          </div>
+
+          <div class="grid md:grid-cols-12 gap-4">
+            <div class="md:col-span-7 p-4 rounded-2xl bg-sand/60 border border-ink/10 space-y-2">
+              <div class="text-xs font-bold uppercase tracking-wider text-forest">História</div>
+              <p class="text-sm text-ink leading-relaxed">
+                A pequena vila pesqueira de <strong>Ponta Clara</strong> vive do mar, mas grandes arrastões industriais começaram a invadir os recifes, deixando lixo e redes fantasma para trás. Você tem <strong>4 dias</strong> antes de uma grande tempestade noturna para gerar renda no cais, melhorar seu barco no porto e decidir se enfrenta o mar sozinho ou une a cooperativa.
+              </p>
+            </div>
+            <div class="md:col-span-5 p-4 rounded-2xl bg-paper border border-ink/15 space-y-2">
+              <div class="text-xs font-bold uppercase tracking-wider text-terracotta">Como Pilotar</div>
+              <ul class="text-xs text-muted space-y-1.5 leading-relaxed">
+                <li><strong class="text-ink">No PC:</strong> use <strong>WASD</strong> ou <strong>Setas</strong> para navegar e <strong>Espaço</strong> para lançar a rede (<kbd class="px-1.5 py-0.5 rounded bg-sand font-mono text-[10px]">P</kbd> pausa).</li>
+                <li><strong class="text-ink">No Celular:</strong> arraste o dedo no mar na direção que quer ir e toque em <strong>LANÇAR REDE</strong>.</li>
+                <li><strong class="text-ink">Entre os Dias:</strong> use seu dinheiro na <strong>Oficina do Porto</strong> — cada dia traz melhorias novas!</li>
+              </ul>
+            </div>
+          </div>
+
+          <div>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-ink mb-3">O que aparece na tela (Lucro vs. Saúde do Mar)</h3>
+            <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              ${guideItems.map((it) => `
+                <div class="p-3 rounded-2xl bg-white border border-ink/10 flex items-start gap-3">
+                  ${it.svg}
+                  <div class="min-w-0">
+                    <div class="font-bold text-xs text-ink">${escapeHtml(it.nome)}</div>
+                    <div class="text-[10px] font-mono font-semibold text-forest mt-0.5">${escapeHtml(it.impacto)}</div>
+                    <p class="text-[11px] text-muted mt-1 leading-snug">${escapeHtml(it.desc)}</p>
+                  </div>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-ink/10">
+            <button id="btn-briefing-back" type="button" class="px-4 py-2.5 rounded-xl bg-sand hover:bg-sand/80 text-ink text-xs sm:text-sm font-semibold cursor-pointer">
+              ← Voltar
+            </button>
+            <button id="btn-briefing-start" type="button" class="flex-1 sm:flex-initial px-7 py-3.5 rounded-2xl bg-terracotta hover:bg-terracotta/90 text-paper font-bold text-sm sm:text-base btn-tactile cursor-pointer">
+              Entendi — Zarpar para o Dia 1!
+            </button>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("btn-briefing-back").addEventListener("click", () => {
+        sess.step = "intro";
+        renderJogo();
+      });
+
+      document.getElementById("btn-briefing-start").addEventListener("click", () => {
         if (!sess.startSent) {
           sess.startSent = true;
           const startPayload = {
@@ -668,7 +781,6 @@
           saveLocalData();
           postToWebhook(startPayload);
         }
-
         sess.step = "play";
         renderJogo();
       });
